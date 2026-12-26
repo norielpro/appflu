@@ -1,0 +1,53 @@
+name: Compilar APK de GuarDatos
+
+on:
+  push:
+    branches:
+      - feature/flutter-app
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar APK de prueba
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generar archivos del Gradle Wrapper que faltan
+        shell: bash
+        run: |
+          flutter create --platforms=android --project-name guardatos --org com.guardatos /tmp/guardatos_wrapper
+          cp /tmp/guardatos_wrapper/android/gradlew android/gradlew
+          cp /tmp/guardatos_wrapper/android/gradlew.bat android/gradlew.bat
+          cp /tmp/guardatos_wrapper/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+          chmod +x android/gradlew
+
+      - name: Descargar dependencias
+        run: flutter pub get
+
+      - name: Compilar APK
+        run: flutter build apk --debug
+
+      - name: Publicar APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: GuarDatos-apk-prueba
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
