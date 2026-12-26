@@ -561,8 +561,29 @@ class CardActionsSheet extends StatelessWidget {
                 Expanded(child: _ActionTile(
                   icon: Icons.share_rounded,
                   label: 'Compartir',
-                  onTap: () {
-                    Share.share('Tarjeta ${card.bank} (${card.currency})\nNúmero: $cleanNumber\nMóvil: ${card.phone}\nTitular: ${card.owner}');
+                  onTap: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('Compartir datos bancarios'),
+                        content: const Text('Vas a compartir el número de tarjeta, titular y teléfono asociado. ¿Deseas continuar?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext, false),
+                            child: const Text('Cancelar'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: const Text('Compartir'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true) {
+                      await Share.share(
+                        'Tarjeta ${card.bank} (${card.currency})\nNúmero: $cleanNumber\nMóvil: ${card.phone}\nTitular: ${card.owner}',
+                      );
+                    }
                   },
                 )),
               ],
