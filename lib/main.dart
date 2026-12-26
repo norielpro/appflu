@@ -10,6 +10,7 @@ import 'security_settings_page.dart';
 import 'personal_document_page.dart';
 import 'package:crypto/crypto.dart';
 import 'identity_card_page.dart';
+import 'wallet_home_page.dart';
 
 void main() {
   runApp(const GuarDatosApp());
