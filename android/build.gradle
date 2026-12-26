@@ -6,20 +6,18 @@ allprojects {
 }
 
 rootProject.buildDir = "../build"
+
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
-}
-subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// Aplicar el SDK después de que cada plugin configure su módulo Android.
-// Esto evita que plugins antiguos como share_plus mantengan compileSdk 33.
+// Configurar compileSdk cuando se aplica el plugin Android, antes de evaluar
+// el módulo. No usar afterEvaluate: algunos módulos ya están evaluados.
 subprojects {
-    afterEvaluate { project ->
-        if (project.plugins.hasPlugin("com.android.library") ||
-            project.plugins.hasPlugin("com.android.application")) {
-            project.extensions.findByName("android")?.compileSdkVersion(36)
+    plugins.withId("com.android.library") {
+        extensions.configure("android") {
+            compileSdkVersion 36
         }
     }
 }
