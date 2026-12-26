@@ -12,12 +12,12 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// Configurar compileSdk en la extensión Android de cada complemento.
-// Se pasa la extensión explícitamente para evitar que Gradle interprete
-// compileSdk como un método del proyecto.
+// Ajustar compileSdk después de leer la configuración de cada plugin Android,
+// pero antes de que AGP cree las variantes y tareas de compilación.
 subprojects {
     plugins.withId("com.android.library") {
-        extensions.configure("android") { androidExtension ->
+        def androidComponents = extensions.getByName("androidComponents")
+        androidComponents.finalizeDsl { androidExtension ->
             androidExtension.compileSdk = 36
         }
     }
