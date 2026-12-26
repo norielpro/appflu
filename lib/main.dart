@@ -159,7 +159,11 @@ class _CardsHomePageState extends State<CardsHomePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => CardActionsSheet(\n        card: card,\n        onEdit: () => _editCard(card),\n        onDelete: () => _deleteCard(card),\n      ),
+      builder: (context) => CardActionsSheet(
+        card: card,
+        onEdit: () => _editCard(card),
+        onDelete: () => _deleteCard(card),
+      ),
     );
   }
 
@@ -531,7 +535,10 @@ class CardActionsSheet extends StatelessWidget {
                   icon: Icons.share_rounded,
                   label: 'Compartir',
                   onTap: () {
-                    Share.share('Tarjeta ${card.bank} (${card.currency})\nNúmero: $cleanNumber\nMóvil: ${card.phone}\nTitular: ${card.owner}');
+                    Share.share('Tarjeta ${card.bank} (${card.currency})
+Número: $cleanNumber
+Móvil: ${card.phone}
+Titular: ${card.owner}');
                   },
                 )),
               ],
