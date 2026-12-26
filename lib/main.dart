@@ -479,7 +479,7 @@ class _BankCard extends StatelessWidget {
                   const Spacer(),
                   const Icon(Icons.contactless_rounded, color: Colors.white70, size: 24),
                   const SizedBox(height: 8),
-                  Text(card.number, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFeatures: [])),
+                  Text(card.displayNumber, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFeatures: [])),
                   const Spacer(),
                   Row(
                     children: [
