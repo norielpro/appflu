@@ -562,10 +562,7 @@ class CardActionsSheet extends StatelessWidget {
                   icon: Icons.share_rounded,
                   label: 'Compartir',
                   onTap: () {
-                    Share.share('Tarjeta ${card.bank} (${card.currency})
-Número: $cleanNumber
-Móvil: ${card.phone}
-Titular: ${card.owner}');
+                    Share.share('Tarjeta ${card.bank} (${card.currency})\nNúmero: $cleanNumber\nMóvil: ${card.phone}\nTitular: ${card.owner}');
                   },
                 )),
               ],
