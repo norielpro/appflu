@@ -46,7 +46,7 @@ class _BankCardFormPageState extends State<BankCardFormPage> {
     switch (_bank) {
       case 'BANDEC': return const Color(0xFF9B2442);
       case 'BPA': return const Color(0xFF075C4D);
-      default: return const Color(0xFF4A9D89);
+      default: return const Color(0xFFB94E16);
     }
   }
 
