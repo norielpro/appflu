@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:share_plus/share_plus.dart';
 import 'bank_card_model.dart';
 import 'bank_card_form_page.dart';
+import 'security_settings_page.dart';
 
 class WalletHomePage extends StatefulWidget {
   const WalletHomePage({super.key});
@@ -87,7 +88,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
       Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF19B7A5),Color(0xFF087F88)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.shield,color:Colors.white)),
       const SizedBox(width:11),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:ink)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Colors.blueGrey))])),
-      IconButton(onPressed:()=>Navigator.pushNamed(context,'/security'),icon:const Icon(Icons.settings_rounded))
+      IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())),icon:const Icon(Icons.settings_rounded))
     ])),
     Padding(padding:const EdgeInsets.fromLTRB(22,8,22,10),child:Row(children:[
       Expanded(child:Text(titles[page],style:const TextStyle(fontSize:27,fontWeight:FontWeight.w900,color:ink))),
