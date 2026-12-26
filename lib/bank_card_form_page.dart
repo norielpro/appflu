@@ -67,7 +67,7 @@ class _BankCardFormPageState extends State<BankCardFormPage> {
       bank: _bank,
       product: _product,
       currency: _currency,
-      number: _number.text.replaceAll(RegExp(r'\\s'), ''),
+      number: _number.text.replaceAll(RegExp(r'\s'), ''),
       owner: _owner.text.trim().toUpperCase(),
       phone: _phone.text.trim(),
     );
@@ -145,7 +145,7 @@ class _BankCardFormPageState extends State<BankCardFormPage> {
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\\- ]')), LengthLimitingTextInputFormatter(20)],
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ -]')), LengthLimitingTextInputFormatter(20)],
                 decoration: _decoration('Teléfono asociado', Icons.phone_rounded),
                 validator: (v) => (v ?? '').trim().length < 6 ? 'Escribe un teléfono válido.' : null,
               ),
