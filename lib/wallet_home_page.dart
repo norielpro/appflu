@@ -72,14 +72,14 @@ class _WalletHomePageState extends State<WalletHomePage> {
     for(final e in labels(t).entries){final v=(d[e.key]??'').toString().trim();if(v.isNotEmpty)text.writeln('${e.value}: $v');}
     await showModalBottomSheet<void>(context:context,useSafeArea:true,backgroundColor:Colors.transparent,
       builder:(ctx)=>Container(padding:const EdgeInsets.fromLTRB(22,18,22,28),
-        decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(26))),
+        decoration:BoxDecoration(color:Theme.of(ctx).colorScheme.surface,borderRadius:const BorderRadius.vertical(top:Radius.circular(26))),
         child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(title(t),style:TextStyle(color:color(t),fontWeight:FontWeight.w900)),
-          const SizedBox(height:8),Text(heading(t,d),style:const TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:ink)),
+          const SizedBox(height:8),Text(heading(t,d),style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,color:Theme.of(ctx).colorScheme.onSurface)),
           const SizedBox(height:12),
           ...labels(t).entries.where((e)=>(d[e.key]??'').toString().trim().isNotEmpty).map((e)=>Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
             SizedBox(width:125,child:Text(e.value,style:const TextStyle(color:Colors.grey,fontSize:12))),
-            Expanded(child:Text('${d[e.key]}',style:const TextStyle(color:ink,fontWeight:FontWeight.w700)))]))),
+            Expanded(child:Text('${d[e.key]}',style:TextStyle(color:Theme.of(ctx).colorScheme.onSurface,fontWeight:FontWeight.w700)))]))),
           const SizedBox(height:16),Wrap(spacing:8,children:[
             OutlinedButton.icon(onPressed:(){Navigator.pop(ctx);Share.share(text.toString(),subject:title(t));},icon:const Icon(Icons.share),label:const Text('Compartir')),
             OutlinedButton.icon(onPressed:(){Navigator.pop(ctx);addDoc(t,old:d);},icon:const Icon(Icons.edit),label:const Text('Editar')),
@@ -91,21 +91,21 @@ class _WalletHomePageState extends State<WalletHomePage> {
     Padding(padding:const EdgeInsets.fromLTRB(20,15,18,8),child:Row(children:[
       Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF19B7A5),Color(0xFF087F88)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.shield,color:Colors.white)),
       const SizedBox(width:11),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:ink)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Colors.blueGrey))])),
+        Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Colors.blueGrey))])),
       IconButton(tooltip:'Cambiar tema',onPressed:_toggleTheme,icon:ValueListenableBuilder<ThemeMode>(valueListenable:AppThemeController.mode,builder:(_,mode,__)=>Icon(mode==ThemeMode.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded))),
       IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())),icon:const Icon(Icons.settings_rounded))
     ])),
     Padding(padding:const EdgeInsets.fromLTRB(22,8,22,10),child:Row(children:[
-      Expanded(child:Text(titles[page],style:const TextStyle(fontSize:27,fontWeight:FontWeight.w900,color:ink))),
-      Text('${page==0?cards.length:docs[types[page-1]]!.length} guardados',style:const TextStyle(color:Colors.blueGrey,fontSize:12))
+      Expanded(child:Text(titles[page],style:TextStyle(fontSize:27,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface))),
+      Text('${page==0?cards.length:docs[types[page-1]]!.length} guardados',style:TextStyle(color:Theme.of(context).colorScheme.onSurfaceVariant,fontSize:12))
     ])),
     Expanded(child:loading?const Center(child:CircularProgressIndicator()):PageView(controller:pager,onPageChanged:(v)=>setState(()=>page=v),physics:const BouncingScrollPhysics(),children:[
       bankPage(),for(final t in types)docPage(t)
     ])),
     Padding(padding:const EdgeInsets.fromLTRB(8,7,8,9),child:Row(children:List.generate(4,(i){
       final icons=[Icons.credit_card,Icons.badge,Icons.health_and_safety,Icons.directions_car];
-      return Expanded(child:InkWell(onTap:()=>go(i),child:Container(padding:const EdgeInsets.symmetric(vertical:9),decoration:BoxDecoration(color:page==i?const Color(0xFFE4F3F0):Colors.transparent,borderRadius:BorderRadius.circular(14)),child:Column(children:[
-        Icon(icons[i],color:page==i?const Color(0xFF087F75):Colors.blueGrey),const SizedBox(height:3),
+      return Expanded(child:InkWell(onTap:()=>go(i),child:Container(padding:const EdgeInsets.symmetric(vertical:9),decoration:BoxDecoration(color:page==i?Theme.of(context).colorScheme.secondaryContainer:Colors.transparent,borderRadius:BorderRadius.circular(14)),child:Column(children:[
+        Icon(icons[i],color:page==i?Theme.of(context).colorScheme.onSecondaryContainer:Theme.of(context).colorScheme.onSurfaceVariant),const SizedBox(height:3),
         Text(titles[i],style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:page==i?const Color(0xFF087F75):Colors.blueGrey))
       ]))));
     })))
@@ -141,7 +141,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
   ]);
   Widget empty(String h,String s)=>Center(child:Padding(padding:const EdgeInsets.all(30),child:Column(mainAxisSize:MainAxisSize.min,children:[
     const Icon(Icons.credit_card_off_rounded,size:46,color:Color(0xFFA0AAB7)),const SizedBox(height:13),
-    Text(h,style:const TextStyle(color:ink,fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:6),
+    Text(h,style:TextStyle(color:Theme.of(context).colorScheme.onSurface,fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:6),
     Text(s,textAlign:TextAlign.center,style:const TextStyle(color:Color(0xFF8793A2),fontSize:12))
   ])));
   Widget addButton(String label,VoidCallback fn)=>Padding(padding:const EdgeInsets.fromLTRB(20,8,20,14),child:SizedBox(width:190,height:48,child:FilledButton.icon(onPressed:fn,icon:const Icon(Icons.add),label:Text(label,style:const TextStyle(fontWeight:FontWeight.w800)),style:FilledButton.styleFrom(backgroundColor:ink,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15))))));
@@ -181,7 +181,7 @@ class _DocFormState extends State<_DocForm>{
   @override void initState(){super.initState();final fs=id?['name','number','tomo','folio']:health?['name','center','doctor','phone','notes']:['holder','number','issued','expires','authority'];for(final f in fs)c[f]=TextEditingController(text:'${widget.old?[f]??''}');blood=widget.old?['blood'] as String?;category=widget.old?['category'] as String?;}
   @override void dispose(){for(final x in c.values){x.dispose();}super.dispose();}
   Widget field(String k,String label,IconData icon,{bool required=false})=>Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(controller:c[k],keyboardType:id&&k=='number'?TextInputType.number:TextInputType.text,inputFormatters:id&&k=='number'?[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(11)]:null,decoration:InputDecoration(labelText:label,prefixIcon:Icon(icon,color:accent),filled:true,fillColor:const Color(0xFFF4F6F9),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none)),validator:required?(v){final s=(v??'').trim();if(s.isEmpty)return'Campo obligatorio';if(id&&k=='number'&&s.length!=11)return'Debe tener 11 dígitos';return null;}:null));
-  @override Widget build(BuildContext context){final title=id?'Carnet de identidad':health?'Carnet de salud':'Licencia de conducción';return Container(height:MediaQuery.of(context).size.height*.88,padding:EdgeInsets.fromLTRB(22,15,22,MediaQuery.of(context).viewInsets.bottom+18),decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(26))),child:Form(key:form,child:Column(children:[
+  @override Widget build(BuildContext context){final title=id?'Carnet de identidad':health?'Carnet de salud':'Licencia de conducción';return Container(height:MediaQuery.of(context).size.height*.88,padding:EdgeInsets.fromLTRB(22,15,22,MediaQuery.of(context).viewInsets.bottom+18),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,borderRadius:const BorderRadius.vertical(top:Radius.circular(26))),child:Form(key:form,child:Column(children:[
     Container(width:42,height:4,decoration:BoxDecoration(color:const Color(0xFFDCE2E9),borderRadius:BorderRadius.circular(8))),
     const SizedBox(height:16),Row(children:[Expanded(child:Text(widget.old==null?'Añadir $title':'Editar $title',style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900,color:Color(0xFF10253D)))),IconButton(onPressed:()=>Navigator.pop(context),icon:const Icon(Icons.close))]),
     Expanded(child:ListView(children:[
