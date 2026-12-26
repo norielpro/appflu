@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+
+void main() {
+  runApp(const GuarDatosApp());
+}
+
+class GuarDatosApp extends StatelessWidget {
+  const GuarDatosApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFF101A2C);
+    const teal = Color(0xFF19B7A5);
+    return MaterialApp(
+      title: 'GuarDatos',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: teal,
+          brightness: Brightness.light,
+          surface: const Color(0xFFF4F6FA),
+        ),
+        fontFamily: 'Roboto',
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF4F6FA),
+          foregroundColor: ink,
+          elevation: 0,
+        ),
+      ),
+      home: const CardsHomePage(),
+    );
+  }
+}
+
+class BankCardData {
+  const BankCardData({
+    required this.bank,
+    required this.product,
+    required this.currency,
+    required this.number,
+    required this.owner,
+    required this.phone,
+    required this.start,
+    required this.end,
+  });
+
+  final String bank;
+  final String product;
+  final String currency;
+  final String number;
+  final String owner;
+  final String phone;
+  final Color start;
+  final Color end;
+}
+
+class CardsHomePage extends StatefulWidget {
+  const CardsHomePage({super.key});
+
+  @override
+  State<CardsHomePage> createState() => _CardsHomePageState();
+}
+
+class _CardsHomePageState extends State<CardsHomePage> {
+  int selectedFilter = 0;
+
+  // Datos ficticios de demostración. Se sustituirán por los datos cifrados del usuario.
+  final cards = const <BankCardData>[
+    BankCardData(
+      bank: 'BANDEC',
+      product: 'Tarjeta magnética',
+      currency: 'CUP',
+      number: '0000 0000 0000 0000',
+      owner: 'CLIENTE DEMO',
+      phone: '50000000',
+      start: Color(0xFF8F1838),
+      end: Color(0xFFD34B62),
+    ),
+    BankCardData(
+      bank: 'BPA',
+      product: 'Tarjeta magnética',
+      currency: 'MLC',
+      number: '1111 1111 1111 1111',
+      owner: 'CLIENTE DEMO',
+      phone: '50000000',
+      start: Color(0xFF075C4D),
+      end: Color(0xFF25A58A),
+    ),
+    BankCardData(
+      bank: 'BANCO METROPOLITANO',
+      product: 'Tarjeta magnética',
+      currency: 'CUP',
+      number: '2222 2222 2222 2222',
+      owner: 'CLIENTE DEMO',
+      phone: '50000000',
+      start: Color(0xFF176B69),
+      end: Color(0xFF55B6A6),
+    ),
+    BankCardData(
+      bank: 'BANDEC',
+      product: 'Tropical',
+      currency: 'USD',
+      number: '3333 3333 3333 3333',
+      owner: 'CLIENTE DEMO',
+      phone: '50000000',
+      start: Color(0xFF173B68),
+      end: Color(0xFF4386B9),
+    ),
+  ];
+
+  List<BankCardData> get visibleCards {
+    if (selectedFilter == 1) return cards.where((c) => c.currency == 'CUP').toList();
+    if (selectedFilter == 2) return cards.where((c) => c.currency == 'MLC').toList();
+    if (selectedFilter == 3) return cards.where((c) => c.currency == 'USD').toList();
+    return cards;
+  }
+
+  void openCard(BankCardData card) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CardActionsSheet(card: card),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = visibleCards;
+    return Scaffold(
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF19B7A5), Color(0xFF087F88)],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF19B7A5).withValues(alpha: .24),
+                            blurRadius: 16,
+                            offset: const Offset(0, 7),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.shield_rounded, color: Colors.white, size: 25),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('GuarDatos', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: Color(0xFF101A2C), letterSpacing: -.7)),
+                          Text('Tus datos, siempre contigo', style: TextStyle(fontSize: 12, color: Color(0xFF7B8798))),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.search_rounded, color: Color(0xFF526176)),
+                      style: IconButton.styleFrom(backgroundColor: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Tus tarjetas', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: Color(0xFF101A2C), letterSpacing: -.8)),
+                          SizedBox(height: 4),
+                          Text('Accede a tus datos en segundos', style: TextStyle(color: Color(0xFF7B8798), fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      decoration: BoxDecoration(color: const Color(0xFFE5F5F2), borderRadius: BorderRadius.circular(12)),
+                      child: Text('${cards.length} guardadas', style: const TextStyle(color: Color(0xFF087F75), fontWeight: FontWeight.w700, fontSize: 11)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 43,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _FilterChip(label: 'Todas', selected: selectedFilter == 0, onTap: () => setState(() => selectedFilter = 0)),
+                    _FilterChip(label: 'CUP', selected: selectedFilter == 1, onTap: () => setState(() => selectedFilter = 1)),
+                    _FilterChip(label: 'MLC', selected: selectedFilter == 2, onTap: () => setState(() => selectedFilter = 2)),
+                    _FilterChip(label: 'USD', selected: selectedFilter == 3, onTap: () => setState(() => selectedFilter = 3)),
+                  ],
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 17, 20, 110),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final card = shown[index];
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween(begin: .92, end: 1),
+                      duration: Duration(milliseconds: 380 + (index * 90)),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) => Opacity(
+                        opacity: value.clamp(0, 1),
+                        child: Transform.translate(offset: Offset(0, 18 * (1 - value)), child: child),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 15),
+                        child: _BankCard(card: card, onTap: () => openCard(card)),
+                      ),
+                    );
+                  },
+                  childCount: shown.length,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('El formulario para añadir tarjetas se está preparando.')),
+        ),
+        backgroundColor: const Color(0xFF10253D),
+        foregroundColor: Colors.white,
+        elevation: 5,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Añadir tarjeta', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      showCheckmark: false,
+      selectedColor: const Color(0xFF10253D),
+      backgroundColor: Colors.white,
+      labelStyle: TextStyle(color: selected ? Colors.white : const Color(0xFF637186), fontWeight: FontWeight.w700, fontSize: 12),
+      side: BorderSide(color: selected ? const Color(0xFF10253D) : const Color(0xFFE7EBF0)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+    ),
+  );
+}
+
+class _BankCard extends StatelessWidget {
+  const _BankCard({required this.card, required this.onTap});
+  final BankCardData card;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(23),
+      child: Ink(
+        height: 190,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [card.start, card.end]),
+          borderRadius: BorderRadius.circular(23),
+          boxShadow: [BoxShadow(color: card.start.withValues(alpha: .22), blurRadius: 18, offset: const Offset(0, 9))],
+        ),
+        child: Stack(
+          children: [
+            Positioned(right: -32, top: -45, child: _Orb(size: 170, color: Colors.white.withValues(alpha: .07))),
+            Positioned(right: 58, bottom: -88, child: _Orb(size: 180, color: Colors.white.withValues(alpha: .06))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(21, 19, 21, 17),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.account_balance_rounded, color: Colors.white, size: 21),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(card.bank, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 12))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white.withValues(alpha: .18))),
+                        child: Text(card.currency, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  const Icon(Icons.contactless_rounded, color: Colors.white70, size: 24),
+                  const SizedBox(height: 8),
+                  Text(card.number, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontFeatures: [])),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(card.owner, style: const TextStyle(color: Colors.white70, fontSize: 9, letterSpacing: 1.1)),
+                          const SizedBox(height: 4),
+                          Text(card.product.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .8)),
+                        ]),
+                      ),
+                      const Icon(Icons.wifi_tethering_rounded, color: Colors.white70, size: 24),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Orb extends StatelessWidget {
+  const _Orb({required this.size, required this.color});
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size, height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 28)),
+  );
+}
+
+class CardActionsSheet extends StatelessWidget {
+  const CardActionsSheet({super.key, required this.card});
+  final BankCardData card;
+
+  @override
+  Widget build(BuildContext context) {
+    final cleanNumber = card.number.replaceAll(' ', '');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 38, height: 4, decoration: BoxDecoration(color: const Color(0xFFDCE2E9), borderRadius: BorderRadius.circular(8))),
+            const SizedBox(height: 19),
+            Row(
+              children: [
+                Expanded(child: Text(card.bank, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF10253D)))),
+                Text(card.currency, style: const TextStyle(color: Color(0xFF0C9284), fontWeight: FontWeight.w800)),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(card.number, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Color(0xFF26364B))),
+            const SizedBox(height: 5),
+            Text('${card.owner}  •  Móvil: ${card.phone}', style: const TextStyle(fontSize: 12, color: Color(0xFF7B8798))),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(child: _ActionTile(
+                  icon: Icons.copy_rounded,
+                  label: 'Copiar número',
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: cleanNumber));
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Número copiado correctamente')));
+                    }
+                  },
+                )),
+                const SizedBox(width: 10),
+                Expanded(child: _ActionTile(
+                  icon: Icons.share_rounded,
+                  label: 'Compartir',
+                  onTap: () {
+                    Share.share('Tarjeta ${card.bank} (${card.currency})\nNúmero: $cleanNumber\nMóvil: ${card.phone}\nTitular: ${card.owner}');
+                  },
+                )),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _ActionTile(
+              icon: Icons.qr_code_2_rounded,
+              label: 'Código QR para Transfermóvil',
+              subtitle: 'Pendiente de validar el formato oficial ETECSA',
+              onTap: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 34),
+                    title: const Text('QR de transferencia'),
+                    content: const Text('Transfermóvil utiliza un QR específico para transferencias, que identifica la tarjeta y el móvil de notificación. Estamos verificando el formato oficial antes de generar un código para evitar que aparezca como inválido.'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Entendido'))],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            const Text('Comparte estos datos solo con personas de confianza.', style: TextStyle(fontSize: 11, color: Color(0xFF9AA4B2))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.icon, required this.label, required this.onTap, this.subtitle});
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFF3F6F9),
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, color: const Color(0xFF138E85), size: 21),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF26364B), fontSize: 12)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 3),
+                Text(subtitle!, style: const TextStyle(color: Color(0xFF8A96A5), fontSize: 10)),
+              ],
+            ])),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF9AA4B2)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
