@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class IdentityCardPage extends StatefulWidget {
   const IdentityCardPage({super.key});
@@ -103,6 +104,19 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _shareIdentity() async {
+    final details = [
+      'Carné de identidad cubano',
+      'Número: ${_numberController.text.trim()}',
+      if (_tomoController.text.trim().isNotEmpty) 'Tomo: ${_tomoController.text.trim()}',
+      if (_folioController.text.trim().isNotEmpty) 'Folio: ${_folioController.text.trim()}',
+      if (_bloodGroup != null) 'Grupo sanguíneo: $_bloodGroup',
+      '',
+      'Compartido desde GuarDatos.',
+    ].join('\n');
+    await Share.share(details, subject: 'Carné de identidad');
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
@@ -266,6 +280,7 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
       appBar: AppBar(
         title: const Text('Carnet de identidad',
           style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [IconButton(tooltip: 'Compartir datos', onPressed: _loading ? null : _shareIdentity, icon: const Icon(Icons.share_rounded))],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: _teal))
