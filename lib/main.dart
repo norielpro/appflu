@@ -229,7 +229,7 @@ class _CardsHomePageState extends State<CardsHomePage> {
                       duration: Duration(milliseconds: 380 + (index * 90)),
                       curve: Curves.easeOutCubic,
                       builder: (context, value, child) => Opacity(
-                        opacity: value.clamp(0, 1),
+                        opacity: value.clamp(0.0, 1.0).toDouble(),
                         child: Transform.translate(offset: Offset(0, 18 * (1 - value)), child: child),
                       ),
                       child: Padding(
