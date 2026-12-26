@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
   runApp(const GuarDatosApp());
@@ -416,13 +417,119 @@ class CardActionsSheet extends StatelessWidget {
               label: 'Código QR para Transfermóvil',
               subtitle: 'Pendiente de validar el formato oficial ETECSA',
               onTap: () {
+                final transferPayload =
+                    'TRANSFERMOVIL_ETECSA,TRANSFERENCIA,$cleanNumber,';
                 showDialog<void>(
                   context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    icon: const Icon(Icons.qr_code_2_rounded, size: 34),
-                    title: const Text('QR de transferencia'),
-                    content: const Text('Transfermóvil utiliza un QR específico para transferencias, que identifica la tarjeta y el móvil de notificación. Estamos verificando el formato oficial antes de generar un código para evitar que aparezca como inválido.'),
-                    actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Entendido'))],
+                  builder: (dialogContext) => Dialog(
+                    backgroundColor: Colors.transparent,
+                    insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE7F5F2),
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: const Icon(
+                              Icons.qr_code_2_rounded,
+                              color: Color(0xFF087F75),
+                              size: 31,
+                            ),
+                          ),
+                          const SizedBox(height: 13),
+                          const Text(
+                            'TRANSFERMÓVIL',
+                            style: TextStyle(
+                              color: Color(0xFF10253D),
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          const Text(
+                            'Escanea desde la opción Transferencia',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF7B8798),
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: const Color(0xFFE8EDF2),
+                              ),
+                            ),
+                            child: QrImageView(
+                              data: transferPayload,
+                              version: QrVersions.auto,
+                              size: 230,
+                              backgroundColor: Colors.white,
+                              errorCorrectionLevel: QrErrorCorrectLevel.M,
+                            ),
+                          ),
+                          const SizedBox(height: 17),
+                          const Text(
+                            'Número de tarjeta',
+                            style: TextStyle(
+                              color: Color(0xFF8994A3),
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            cleanNumber,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFF26364B),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'El código contiene el formato de transferencia usado en tu aplicación anterior.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF929CAB),
+                              fontSize: 10,
+                            ),
+                          ),
+                          const SizedBox(height: 17),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () => Navigator.pop(dialogContext),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF10253D),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: const Text('Cerrar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               },
