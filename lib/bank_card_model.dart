@@ -23,7 +23,7 @@ class BankCardData {
     switch (bank) {
       case 'BANDEC': return const Color(0xFF8F1838);
       case 'BPA': return const Color(0xFF075C4D);
-      default: return const Color(0xFF75B9A7);
+      default: return const Color(0xFF9B4A16);
     }
   }
 
@@ -31,7 +31,7 @@ class BankCardData {
     switch (bank) {
       case 'BANDEC': return const Color(0xFFD34B62);
       case 'BPA': return const Color(0xFF25A58A);
-      default: return const Color(0xFFB4E2D2);
+      default: return const Color(0xFFE18A43);
     }
   }
 
