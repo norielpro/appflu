@@ -29,7 +29,8 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
   final _picker = ImagePicker();
 
   String? _bloodGroup;
-  File? _photoFile;
+  File? _selectedPhoto;
+  Uint8List? _photoBytes;
   bool _loading = true;
   bool _saving = false;
 
@@ -88,10 +89,7 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
           final bytes = crypt.Encrypter(
             crypt.AES(key, mode: crypt.AESMode.cbc),
           ).decryptBytes(encrypted, iv: iv);
-          final tempDir = await getTemporaryDirectory();
-          final preview = File('${tempDir.path}/guardatos_identity_preview.jpg');
-          await preview.writeAsBytes(bytes, flush: true);
-          _photoFile = preview;
+          _photoBytes = Uint8List.fromList(bytes);
         }
       }
     } catch (_) {
@@ -115,7 +113,12 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
         maxWidth: 1800,
       );
       if (image == null) return;
-      setState(() => _photoFile = File(image.path));
+      final selected = File(image.path);
+      final bytes = await selected.readAsBytes();
+      setState(() {
+        _selectedPhoto = selected;
+        _photoBytes = bytes;
+      });
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -193,8 +196,10 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
       };
       await _storage.write(key: _dataKey, value: jsonEncode(data));
 
-      if (_photoFile != null) {
-        final originalBytes = await _photoFile!.readAsBytes();
+      if (_selectedPhoto != null || _photoBytes != null) {
+        final originalBytes = _selectedPhoto != null
+            ? await _selectedPhoto!.readAsBytes()
+            : _photoBytes!;
         final key = await _getEncryptionKey();
         final iv = crypt.IV.fromSecureRandom(16);
         final encrypted = crypt.Encrypter(
@@ -368,7 +373,7 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
                           border: Border.all(color: const Color(0xFFDDE5EB)),
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: _photoFile == null
+                        child: _photoBytes == null
                             ? const Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -384,7 +389,7 @@ class _IdentityCardPageState extends State<IdentityCardPage> {
                             : Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  Image.file(_photoFile!, fit: BoxFit.contain),
+                                  Image.memory(_photoBytes!, fit: BoxFit.contain),
                                   Positioned(
                                     right: 10,
                                     top: 10,
