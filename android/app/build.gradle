@@ -29,6 +29,9 @@ android {
     // Antes de publicar en tiendas se configurará una clave privada propia.
     buildTypes {
         release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
             signingConfig signingConfigs.debug
         }
     }
