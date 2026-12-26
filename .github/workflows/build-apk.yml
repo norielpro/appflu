@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/flutter-app
+      - feature/wallet-views-multiple-documents
   workflow_dispatch:
 
 concurrency:
