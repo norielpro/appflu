@@ -45,14 +45,14 @@ class GuarDatosApp extends StatelessWidget {
   }
 }
 
-class CardsHomePage extends StatefulWidget {
-  const CardsHomePage({super.key});
+class BankCardsView extends StatefulWidget {
+  const BankCardsView({super.key});
 
   @override
-  State<CardsHomePage> createState() => _CardsHomePageState();
+  State<BankCardsView> createState() => _BankCardsViewState();
 }
 
-class _CardsHomePageState extends State<CardsHomePage> {
+class _BankCardsViewState extends State<BankCardsView> {
   int selectedFilter = 0;
 
   final List<BankCardData> cards = [];
@@ -775,6 +775,107 @@ class _ActionTile extends StatelessWidget {
   );
 }
 
+
+class CardsHomePage extends StatefulWidget {
+  const CardsHomePage({super.key});
+
+  @override
+  State<CardsHomePage> createState() => _CardsHomePageState();
+}
+
+class _CardsHomePageState extends State<CardsHomePage> {
+  final PageController _pages = PageController();
+  int _index = 0;
+
+  static const _titles = ['Tarjetas', 'Identidad', 'Salud', 'Conducción'];
+  static const _icons = [
+    Icons.credit_card_rounded,
+    Icons.badge_rounded,
+    Icons.health_and_safety_rounded,
+    Icons.directions_car_rounded,
+  ];
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int index) {
+    setState(() => _index = index);
+    _pages.animateToPage(index,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: PageView(
+          controller: _pages,
+          physics: const BouncingScrollPhysics(),
+          onPageChanged: (index) => setState(() => _index = index),
+          children: const [
+            BankCardsView(),
+            IdentityCardPage(),
+            PersonalDocumentPage(type: 'health'),
+            PersonalDocumentPage(type: 'driving'),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [BoxShadow(
+            color: const Color(0xFF10253D).withOpacity(.07),
+            blurRadius: 18,
+            offset: const Offset(0, -5),
+          )],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: List.generate(4, (i) {
+              final active = _index == i;
+              return Expanded(
+                child: InkWell(
+                  onTap: () => _goTo(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: active ? const Color(0xFFE5F5F2) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(_icons[i],
+                            color: active ? const Color(0xFF087F75) : const Color(0xFF8995A4),
+                            size: 22),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(_titles[i],
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                            color: active ? const Color(0xFF10253D) : const Color(0xFF8995A4),
+                          )),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class AppLockGate extends StatefulWidget {
   const AppLockGate({super.key});
