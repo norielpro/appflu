@@ -45,13 +45,32 @@ jobs:
       - name: Analizar código Dart
         run: flutter analyze --no-fatal-infos
 
-      - name: Compilar APK
+      - name: Compilar APK de depuración
         run: flutter build apk --debug
 
-      - name: Publicar APK como artefacto
+      - name: Compilar APK release optimizada por arquitectura
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
+
+      - name: Publicar APK de prueba
         uses: actions/upload-artifact@v4
         with:
-          name: GuarDatos-apk-prueba
+          name: GuarDatos-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publicar APK release optimizadas
+        uses: actions/upload-artifact@v4
+        with:
+          name: GuarDatos-release-por-arquitectura
+          path: build/app/outputs/flutter-apk/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publicar símbolos de ofuscación
+        uses: actions/upload-artifact@v4
+        with:
+          name: GuarDatos-symbols
+          path: build/symbols/
+          if-no-files-found: warn
+          retention-days: 30
