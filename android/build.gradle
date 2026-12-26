@@ -12,12 +12,13 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// Configurar compileSdk cuando se aplica el plugin Android, antes de evaluar
-// el módulo. No usar afterEvaluate: algunos módulos ya están evaluados.
+// Configurar compileSdk en la extensión Android de cada complemento.
+// Se pasa la extensión explícitamente para evitar que Gradle interprete
+// compileSdk como un método del proyecto.
 subprojects {
     plugins.withId("com.android.library") {
-        extensions.configure("android") {
-            compileSdkVersion 36
+        extensions.configure("android") { androidExtension ->
+            androidExtension.compileSdk = 36
         }
     }
 }
