@@ -327,7 +327,28 @@ class _CardsHomePageState extends State<CardsHomePage> {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 17, 20, 110),
-              sliver: SliverList(
+              sliver: _loadingCards
+                  ? const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(35),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    )
+                  : shown.isEmpty
+                      ? SliverToBoxAdapter(
+                          child: Container(
+                            padding: const EdgeInsets.all(28),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                            child: const Column(children: [
+                              Icon(Icons.credit_card_off_rounded, size: 38, color: Color(0xFF8A96A5)),
+                              SizedBox(height: 10),
+                              Text('Todavía no tienes tarjetas', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF26364B))),
+                              SizedBox(height: 5),
+                              Text('Pulsa “Añadir tarjeta” para guardar la primera.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF8793A2), fontSize: 12)),
+                            ]),
+                          ),
+                        )
+                      : SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
                     final card = shown[index];
@@ -353,9 +374,7 @@ class _CardsHomePageState extends State<CardsHomePage> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('El formulario para añadir tarjetas se está preparando.')),
-        ),
+        onPressed: _loadingCards ? null : _addCard,
         backgroundColor: const Color(0xFF10253D),
         foregroundColor: Colors.white,
         elevation: 5,
