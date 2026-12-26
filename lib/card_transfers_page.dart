@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'bank_card_model.dart';
 
+const String allTransfersStorageKey = 'guardatos_all_transfers_v2';
+
 class CardTransfersPage extends StatefulWidget {
   const CardTransfersPage({super.key, required this.card});
   final BankCardData card;
@@ -12,24 +14,54 @@ class CardTransfersPage extends StatefulWidget {
 class _CardTransfersPageState extends State<CardTransfersPage> with SingleTickerProviderStateMixin {
   static const _storage = FlutterSecureStorage();
   late final TabController _tabs;
-  late final String _key;
   final List<Map<String,dynamic>> _items = [];
   bool _loading = true;
   String _month = _monthKey(DateTime.now());
+  String get _legacyKey => 'guardatos_transfers_${widget.card.id}_v1';
   static String _monthKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2,'0')}';
   static String _monthLabel(String key) {
     final p=key.split('-'); final d=DateTime(int.parse(p[0]),int.parse(p[1]));
     const names=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     return '${names[d.month-1]} ${d.year}';
   }
-  @override void initState(){super.initState();_tabs=TabController(length:2,vsync:this);_key='guardatos_transfers_${widget.card.id}_v1';_load();}
+  @override void initState(){super.initState();_tabs=TabController(length:2,vsync:this);_load();}
   @override void dispose(){_tabs.dispose();super.dispose();}
   Future<void> _load() async {
-    try { final raw=await _storage.read(key:_key); if(raw!=null){_items.addAll((jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)));} }
-    catch(_){if(mounted)_message('No se pudieron leer las transferencias guardadas.');}
+    try {
+      final raw=await _storage.read(key:allTransfersStorageKey);
+      if(raw!=null){
+        _items.addAll((jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)).where((e)=>e['cardId']==widget.card.id));
+      } else {
+        // Migración automática de los movimientos creados por la versión anterior.
+        final legacy=await _storage.read(key:_legacyKey);
+        if(legacy!=null){
+          final migrated=(jsonDecode(legacy) as List).map((e)=>Map<String,dynamic>.from(e)).map((e)=>{...e,'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency}).toList();
+          final all=<Map<String,dynamic>>[];
+          all.addAll(migrated);
+          await _writeAll(all);
+          _items.addAll(migrated);
+        }
+      }
+    } catch(_){if(mounted)_message('No se pudieron cargar las transferencias. No se ha eliminado ningún registro.');}
     if(mounted)setState(()=>_loading=false);
   }
-  Future<void> _persist() async => _storage.write(key:_key,value:jsonEncode(_items));
+  Future<List<Map<String,dynamic>>> _readAll() async {
+    final raw=await _storage.read(key:allTransfersStorageKey);
+    if(raw==null)return [];
+    return (jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+  }
+  Future<void> _writeAll(List<Map<String,dynamic>> all) async {
+    final encoded=jsonEncode(all);
+    await _storage.write(key:allTransfersStorageKey,value:encoded);
+    final check=await _storage.read(key:allTransfersStorageKey);
+    if(check!=encoded)throw StateError('No se pudo verificar el guardado local');
+  }
+  Future<void> _persist() async {
+    final all=await _readAll();
+    all.removeWhere((e)=>e['cardId']==widget.card.id);
+    all.addAll(_items);
+    await _writeAll(all);
+  }
   void _message(String value){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value)));}
   List<Map<String,dynamic>> get _pending => _items.where((e)=>e['read']!=true && _monthKey(DateTime.parse(e['date'] as String))==_month).toList()..sort((a,b)=>DateTime.parse(b['date'] as String).compareTo(DateTime.parse(a['date'] as String)));
   List<Map<String,dynamic>> get _history => _items.where((e)=>e['read']==true && _monthKey(DateTime.parse(e['date'] as String))==_month).toList()..sort((a,b)=>DateTime.parse(b['date'] as String).compareTo(DateTime.parse(a['date'] as String)));
@@ -39,14 +71,24 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
   Future<void> _edit([Map<String,dynamic>? old]) async {
     final result=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,builder:(_)=>_TransferForm(card:widget.card,old:old));
     if(result==null||!mounted)return;
-    setState((){if(old==null){result['id']=DateTime.now().microsecondsSinceEpoch.toString();result['saved']=false;result['read']=false;_items.add(result);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]={...result,'id':old['id'],'saved':old['saved']==true,'read':old['read']==true};}});
-    await _persist();_message(old==null?'Transferencia registrada. Pulsa Guardar para conservarla.':'Transferencia actualizada.');
+    final previous=old==null?null:Map<String,dynamic>.from(old);
+    setState((){if(old==null){result['id']='${widget.card.id}_${DateTime.now().microsecondsSinceEpoch}';result['cardId']=widget.card.id;result['cardName']=widget.card.bank;result['currency']=widget.card.currency;result['saved']=false;result['read']=false;_items.add(result);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]={...result,'id':old['id'],'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':old['saved']==true,'read':old['read']==true};}});
+    try{await _persist();_message(old==null?'Transferencia registrada y guardada localmente.':'Transferencia actualizada y guardada.');}
+    catch(_){setState((){if(old==null){_items.removeWhere((e)=>e['id']==result['id']);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]=previous!;}});_message('ERROR: no se pudo guardar. Comprueba el espacio y los permisos del teléfono.');}
   }
-  Future<void> _markSaved(Map<String,dynamic> item) async {setState(()=>item['saved']=true);await _persist();_message('Transferencia guardada. Ahora puedes marcarla como leída.');}
-  Future<void> _markRead(Map<String,dynamic> item) async {if(item['saved']!=true)return;setState(()=>item['read']=true);await _persist();_message('Transferencia movida al registro histórico.');}
+  Future<void> _changeStatus(Map<String,dynamic> item,{required bool read}) async {
+    final before=Map<String,dynamic>.from(item);
+    setState(()=>item[read?'read':'saved']=true);
+    try{await _persist();_message(read?'Transferencia movida al registro histórico.':'Transferencia guardada. Ahora puedes marcarla como leída.');}
+    catch(_){setState((){item..clear()..addAll(before);});_message('No se pudo guardar el cambio. Inténtalo nuevamente.');}
+  }
   Future<void> _delete(Map<String,dynamic> item) async {
-    final yes=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(title:const Text('Eliminar transferencia'),content:const Text('¿Deseas eliminar este movimiento? Esta acción no se puede deshacer.'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Eliminar'))]));
-    if(yes!=true||!mounted)return;setState(()=>_items.removeWhere((e)=>e['id']==item['id']));await _persist();
+    final yes=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(title:const Text('Eliminar transferencia'),content:const Text('¿Deseas eliminar este movimiento? Esta acción no se puede deshacer.'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Eliminar'))])) ;
+    if(yes!=true||!mounted)return;
+    final index=_items.indexWhere((e)=>e['id']==item['id']);if(index<0)return;final removed=_items[index];
+    setState(()=>_items.removeAt(index));
+    try{await _persist();_message('Transferencia eliminada.');}
+    catch(_){setState(()=>_items.insert(index,removed));_message('No se pudo eliminar el registro.');}
   }
   @override Widget build(BuildContext context){
     final scheme=Theme.of(context).colorScheme;final history=_history;final pending=_pending;
@@ -55,7 +97,7 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
       body:_loading?const Center(child:CircularProgressIndicator()):Column(children:[
         Padding(padding:const EdgeInsets.fromLTRB(16,12,16,8),child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:scheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(18)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('${widget.card.owner} · ${widget.card.currency}',style:TextStyle(color:scheme.onSurfaceVariant,fontSize:12,fontWeight:FontWeight.w700)),
-          const SizedBox(height:5),Text('Registro de ingresos recibidos',style:TextStyle(color:scheme.onSurface,fontSize:17,fontWeight:FontWeight.w900)),
+          const SizedBox(height:5),Text('Ingresos recibidos en esta tarjeta',style:TextStyle(color:scheme.onSurface,fontSize:17,fontWeight:FontWeight.w900)),
           const SizedBox(height:12),Row(children:[Expanded(child:_stat('Pendientes',pending.length.toString(),Icons.mark_email_unread_outlined)),Expanded(child:_stat('Leídas',history.length.toString(),Icons.mark_email_read_outlined)),Expanded(child:_stat('Total leído',_money(_total(history)),Icons.account_balance_wallet_outlined))])
         ]))),
         Padding(padding:const EdgeInsets.fromLTRB(16,4,16,8),child:Row(children:[Icon(Icons.calendar_month_rounded,color:scheme.primary),const SizedBox(width:9),Expanded(child:DropdownButtonFormField<String>(value:_months.contains(_month)?_month:_months.first,decoration:const InputDecoration(labelText:'Mes del registro',isDense:true),items:_months.map((m)=>DropdownMenuItem(value:m,child:Text(_monthLabel(m)))).toList(),onChanged:(v)=>setState(()=>_month=v??_month)))])),
@@ -76,8 +118,8 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
         const SizedBox(height:10),Wrap(spacing:8,runSpacing:4,alignment:WrapAlignment.end,children:[
           TextButton.icon(onPressed:()=>_edit(item),icon:const Icon(Icons.edit_outlined,size:17),label:const Text('Editar')),
           TextButton.icon(onPressed:()=>_delete(item),icon:const Icon(Icons.delete_outline,size:17),label:const Text('Borrar')),
-          if(!isHistory&&!saved)FilledButton.tonalIcon(onPressed:()=>_markSaved(item),icon:const Icon(Icons.save_outlined),label:const Text('Guardar')),
-          if(!isHistory&&saved)FilledButton.icon(onPressed:()=>_markRead(item),icon:const Icon(Icons.mark_email_read_outlined),label:const Text('Marcar como leída')),
+          if(!isHistory&&!saved)FilledButton.tonalIcon(onPressed:()=>_changeStatus(item,read:false),icon:const Icon(Icons.save_outlined),label:const Text('Guardar')),
+          if(!isHistory&&saved)FilledButton.icon(onPressed:()=>_changeStatus(item,read:true),icon:const Icon(Icons.mark_email_read_outlined),label:const Text('Marcar como leída')),
           if(isHistory)Chip(avatar:const Icon(Icons.done_all_rounded,size:16),label:const Text('Leída'))
         ])
       ])));
@@ -109,4 +151,42 @@ class _TransferFormState extends State<_TransferForm>{
       SizedBox(width:double.infinity,height:50,child:FilledButton.icon(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,{'sender':_sender.text.trim(),'amount':double.parse(_amount.text.replaceAll(',','.')).toStringAsFixed(2),'date':DateTime(_date.year,_date.month,_date.day).toIso8601String(),'reference':_reference.text.trim(),'note':_note.text.trim()});},icon:const Icon(Icons.save),label:const Text('Guardar datos')))
     ])));
   }
+}
+
+class AllTransfersPage extends StatefulWidget {
+  const AllTransfersPage({super.key});
+  @override State<AllTransfersPage> createState()=>_AllTransfersPageState();
+}
+class _AllTransfersPageState extends State<AllTransfersPage>{
+  static const _storage=FlutterSecureStorage();
+  List<Map<String,dynamic>> _items=[];
+  bool _loading=true;
+  String _month=_monthKey(DateTime.now());
+  static String _monthKey(DateTime d)=>'${d.year}-${d.month.toString().padLeft(2,'0')}';
+  static String _monthLabel(String key){final p=key.split('-');final d=DateTime(int.parse(p[0]),int.parse(p[1]));const n=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];return '${n[d.month-1]} ${d.year}';}
+  @override void initState(){super.initState();_load();}
+  Future<void> _load()async{try{final raw=await _storage.read(key:allTransfersStorageKey);if(raw!=null)_items=(jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)).toList();}catch(_){}if(mounted)setState(()=>_loading=false);}
+  List<Map<String,dynamic>> get _monthItems=>_items.where((e){try{return _monthKey(DateTime.parse(e['date']))==_month;}catch(_){return false;}}).toList();
+  List<Map<String,dynamic>> get _read=>_monthItems.where((e)=>e['read']==true).toList();
+  List<Map<String,dynamic>> get _pending=>_monthItems.where((e)=>e['read']!=true).toList();
+  double _sum(List<Map<String,dynamic>> list,String currency)=>list.where((e)=>(e['currency']??'CUP')==currency).fold(0.0,(s,e)=>s+(double.tryParse('${e['amount']}')??0));
+  List<String> get _months{final s=_items.map((e)=>_monthKey(DateTime.parse(e['date']))).toSet()..add(_monthKey(DateTime.now()));final l=s.toList()..sort((a,b)=>b.compareTo(a));return l;}
+  @override Widget build(BuildContext context){
+    final scheme=Theme.of(context).colorScheme;final list=_monthItems..sort((a,b)=>DateTime.parse(b['date']).compareTo(DateTime.parse(a['date'])));
+    final currencies=_monthItems.map((e)=>(e['currency']??'CUP').toString()).toSet().toList()..sort();
+    final senders=<String,double>{};for(final e in _read){final name=(e['sender']??'Sin remitente').toString();senders[name]=(senders[name]??0)+(double.tryParse('${e['amount']}')??0);}
+    return Scaffold(appBar:AppBar(title:const Text('Todas las transferencias')),body:_loading?const Center(child:CircularProgressIndicator()):Column(children:[
+      Padding(padding:const EdgeInsets.fromLTRB(16,12,16,8),child:DropdownButtonFormField<String>(value:_months.contains(_month)?_month:_months.first,decoration:const InputDecoration(labelText:'Consultar mes',prefixIcon:Icon(Icons.calendar_month)),items:_months.map((m)=>DropdownMenuItem(value:m,child:Text(_monthLabel(m)))).toList(),onChanged:(v)=>setState(()=>_month=v??_month))),
+      Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:scheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(18)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('Resumen de ${_monthLabel(_month)}',style:TextStyle(fontWeight:FontWeight.w900,color:scheme.onSurface,fontSize:17)),
+        const SizedBox(height:10),Wrap(spacing:18,runSpacing:12,children:[_metric(context,'Operaciones',_monthItems.length.toString()),_metric(context,'Pendientes',_pending.length.toString()),_metric(context,'Leídas',_read.length.toString())]),
+        const Divider(height:22),for(final c in currencies)Padding(padding:const EdgeInsets.only(bottom:5),child:Row(children:[Expanded(child:Text('Total ${c} recibido',style:TextStyle(color:scheme.onSurfaceVariant))),Text(_sum(_read,c).toStringAsFixed(2),style:TextStyle(color:scheme.primary,fontWeight:FontWeight.w900,fontSize:16))]))
+      ]))),
+      if(senders.isNotEmpty)Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:Align(alignment:Alignment.centerLeft,child:Text('Por remitente · transferencias leídas',style:TextStyle(color:scheme.onSurface,fontWeight:FontWeight.w800)))),
+      if(senders.isNotEmpty)SizedBox(height:senders.length>3?100:senders.length*42,child:ListView(shrinkWrap:true,children:senders.entries.toList()..sort((a,b)=>b.value.compareTo(a.value))).map((e)=>ListTile(dense:true,title:Text(e.key),trailing:Text(e.value.toStringAsFixed(2),style:TextStyle(fontWeight:FontWeight.w800,color:scheme.primary)))).toList()),
+      Padding(padding:const EdgeInsets.fromLTRB(16,8,16,4),child:Align(alignment:Alignment.centerLeft,child:Text('Movimientos del mes',style:TextStyle(color:scheme.onSurface,fontWeight:FontWeight.w800)))),
+      Expanded(child:list.isEmpty?Center(child:Text('No hay transferencias en este mes.',style:TextStyle(color:scheme.onSurfaceVariant))):ListView.builder(itemCount:list.length,itemBuilder:(_,i){final e=list[i];final date=DateTime.parse(e['date']);return ListTile(leading:CircleAvatar(child:Icon(e['read']==true?Icons.mark_email_read:Icons.mark_email_unread)),title:Text('${e['sender']??'Sin remitente'}'),subtitle:Text('${e['cardName']??'Tarjeta'} · ${date.day}/${date.month}/${date.year} · ${e['read']==true?'Leída':'Pendiente'}'),trailing:Text('${double.tryParse('${e['amount']}')?.toStringAsFixed(2)??e['amount']} ${e['currency']??''}',style:TextStyle(fontWeight:FontWeight.w900,color:scheme.primary)));}))
+    ]));
+  }
+  Widget _metric(BuildContext context,String label,String value)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(value,style:TextStyle(fontWeight:FontWeight.w900,fontSize:20,color:Theme.of(context).colorScheme.primary)),Text(label,style:TextStyle(fontSize:11,color:Theme.of(context).colorScheme.onSurfaceVariant))]);
 }
