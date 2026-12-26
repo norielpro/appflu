@@ -6,6 +6,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'bank_card_model.dart';
 import 'bank_card_form_page.dart';
+import 'security_settings_page.dart';
+import 'package:crypto/crypto.dart';
 import 'identity_card_page.dart';
 
 void main() {
@@ -37,7 +39,7 @@ class GuarDatosApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const CardsHomePage(),
+      home: const AppLockGate(),
     );
   }
 }
@@ -205,8 +207,12 @@ class _CardsHomePageState extends State<CardsHomePage> {
                       ),
                     ),
                     IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.search_rounded, color: Color(0xFF526176)),
+                      tooltip: 'Seguridad',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SecuritySettingsPage()),
+                      ),
+                      icon: const Icon(Icons.settings_rounded, color: Color(0xFF526176)),
                       style: IconButton.styleFrom(backgroundColor: Colors.white),
                     ),
                   ],
@@ -675,4 +681,118 @@ class _ActionTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+
+class AppLockGate extends StatefulWidget {
+  const AppLockGate({super.key});
+
+  @override
+  State<AppLockGate> createState() => _AppLockGateState();
+}
+
+class _AppLockGateState extends State<AppLockGate> {
+  final _storage = const FlutterSecureStorage();
+  final _password = TextEditingController();
+  String? _savedHash;
+  bool _loading = true;
+  bool _obscure = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkProtection();
+  }
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkProtection() async {
+    final hash = await _storage.read(key: 'guardatos_password_hash');
+    if (!mounted) return;
+    setState(() {
+      _savedHash = hash;
+      _loading = false;
+    });
+  }
+
+  void _unlock() {
+    final entered = sha256.convert(_password.text.trim().codeUnits).toString();
+    if (entered == _savedHash) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const CardsHomePage()),
+      );
+    } else {
+      setState(() => _error = 'La contraseña no es correcta.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_savedHash == null) return const CardsHomePage();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F6FA),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(26),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 82,
+                  height: 82,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFF19B7A5), Color(0xFF087F88)]),
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: const Icon(Icons.shield_rounded, color: Colors.white, size: 43),
+                ),
+                const SizedBox(height: 22),
+                const Text('GuarDatos', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF101A2C))),
+                const SizedBox(height: 7),
+                const Text('Introduce tu contraseña para continuar.', style: TextStyle(color: Color(0xFF7B8798))),
+                const SizedBox(height: 28),
+                TextField(
+                  controller: _password,
+                  obscureText: _obscure,
+                  onSubmitted: (_) => _unlock(),
+                  decoration: InputDecoration(
+                    labelText: 'Contraseña',
+                    prefixIcon: const Icon(Icons.lock_rounded),
+                    errorText: _error,
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                      icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _unlock,
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFF10253D), foregroundColor: Colors.white),
+                    child: const Text('Desbloquear'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
