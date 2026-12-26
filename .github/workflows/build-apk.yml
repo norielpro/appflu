@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/flutter-app
+      - feature/guardatos-wallet-collections
   workflow_dispatch:
 
 concurrency:
