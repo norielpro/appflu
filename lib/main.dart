@@ -109,7 +109,6 @@ class _CardsHomePageState extends State<CardsHomePage> {
   }
 
   Future<void> _editCard(BankCardData oldCard) async {
-    Navigator.pop(context);
     final updated = await Navigator.push<BankCardData>(
       context,
       MaterialPageRoute(builder: (_) => BankCardFormPage(card: oldCard)),
@@ -123,7 +122,6 @@ class _CardsHomePageState extends State<CardsHomePage> {
   }
 
   Future<void> _deleteCard(BankCardData card) async {
-    Navigator.pop(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -486,8 +484,10 @@ class _Orb extends StatelessWidget {
 }
 
 class CardActionsSheet extends StatelessWidget {
-  const CardActionsSheet({super.key, required this.card});
+  const CardActionsSheet({super.key, required this.card, this.onEdit, this.onDelete});
   final BankCardData card;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -659,6 +659,27 @@ class CardActionsSheet extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: 10),
+            if (onEdit != null)
+              _ActionTile(
+                icon: Icons.edit_rounded,
+                label: 'Editar tarjeta',
+                onTap: () {
+                  Navigator.pop(context);
+                  onEdit!();
+                },
+              ),
+            if (onDelete != null) ...[
+              const SizedBox(height: 8),
+              _ActionTile(
+                icon: Icons.delete_outline_rounded,
+                label: 'Eliminar tarjeta',
+                onTap: () {
+                  Navigator.pop(context);
+                  onDelete!();
+                },
+              ),
+            ],
             const SizedBox(height: 12),
             const Text('Comparte estos datos solo con personas de confianza.', style: TextStyle(fontSize: 11, color: Color(0xFF9AA4B2))),
           ],
