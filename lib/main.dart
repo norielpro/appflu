@@ -817,7 +817,7 @@ class _AppLockGateState extends State<AppLockGate> {
     final entered = sha256.convert(_password.text.trim().codeUnits).toString();
     if (entered == _savedHash) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const CardsHomePage()),
+        MaterialPageRoute(builder: (_) => const WalletHomePage()),
       );
     } else {
       setState(() => _error = 'La contraseña no es correcta.');
@@ -829,7 +829,7 @@ class _AppLockGateState extends State<AppLockGate> {
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (_savedHash == null) return const CardsHomePage();
+    if (_savedHash == null) return const WalletHomePage();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
