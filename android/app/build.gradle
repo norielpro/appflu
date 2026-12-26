@@ -24,6 +24,14 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // APK de release firmada con la clave de depuración para pruebas internas.
+    // Antes de publicar en tiendas se configurará una clave privada propia.
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
 }
 
 flutter {
