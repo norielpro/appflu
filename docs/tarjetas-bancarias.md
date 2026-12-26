@@ -20,9 +20,20 @@ La propuesta visual toma como referencia los colores documentados para las tarje
 ## Transfermóvil / QR
 La información pública consultada indica que el QR de transferencia de Transfermóvil (identificado con el logotipo de ETECSA) permite al remitente recuperar el número de tarjeta y el móvil de notificación. No se encontró una especificación pública fiable del contenido/codificación del QR. Por eso GuarDatos no debe generar un QR supuestamente compatible hasta validar el formato con un QR oficial de prueba o documentación de ETECSA/Transfermóvil.
 
+## Estado de implementación
+- Alta, edición y eliminación de tarjetas.
+- Validación de 16 dígitos, titular y teléfono asociado.
+- Filtros CUP, MLC y USD.
+- Datos guardados localmente con Flutter Secure Storage.
+- Acciones para copiar y compartir el número.
+- Los números ficticios de la primera maqueta fueron retirados.
+
 ## Seguridad
 - No almacenar PIN, claves, CVV ni datos de autenticación bancaria.
-- Cifrar los datos personales y tarjetas en el dispositivo.
+- El acceso con contraseña es opcional.
 - Compartir únicamente cuando el usuario lo solicite de forma explícita.
 - Mostrar una advertencia antes de compartir datos bancarios.
-- Los números usados en la pantalla inicial son ficticios y solo sirven para demostrar el diseño.
+- La protección local de la aplicación no sustituye la seguridad de las aplicaciones bancarias.
+
+## QR de Transfermóvil
+La pantalla conserva el formato heredado como prueba, pero todavía no está certificado. Debe validarse con un QR oficial y una lectura real de Transfermóvil antes de considerarlo compatible.
