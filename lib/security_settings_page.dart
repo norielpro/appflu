@@ -68,8 +68,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       setState(() {
         _enabled = true;
         _currentPassword.clear();
-        _currentPassword.clear();
-      _password.clear();
+        _password.clear();
         _confirm.clear();
       });
       _message('Contraseña activada correctamente.');
@@ -91,6 +90,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     if (!mounted) return;
     setState(() {
       _enabled = false;
+      _currentPassword.clear();
       _password.clear();
       _confirm.clear();
     });
