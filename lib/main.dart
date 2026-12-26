@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'bank_card_model.dart';
 import 'bank_card_form_page.dart';
 import 'security_settings_page.dart';
+import 'personal_document_page.dart';
 import 'package:crypto/crypto.dart';
 import 'identity_card_page.dart';
 
@@ -324,6 +325,32 @@ class _CardsHomePageState extends State<CardsHomePage> {
                       ),
                     ),
                   ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: _DocumentShortcut(
+                  title: 'Carnet de salud',
+                  subtitle: 'Centro médico, médico de familia y datos útiles',
+                  icon: Icons.health_and_safety_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => const PersonalDocumentPage(type: 'health'),
+                  )),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: _DocumentShortcut(
+                  title: 'Licencia de conducción',
+                  subtitle: 'Número, categoría y fechas de vigencia',
+                  icon: Icons.directions_car_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => const PersonalDocumentPage(type: 'driving'),
+                  )),
                 ),
               ),
             ),
@@ -842,4 +869,46 @@ class _AppLockGateState extends State<AppLockGate> {
       ),
     );
   }
+}
+
+class _DocumentShortcut extends StatelessWidget {
+  const _DocumentShortcut({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Row(children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: const Color(0xFFE6F4F2), borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: const Color(0xFF138E85), size: 25),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFF10253D), fontSize: 13, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(color: Color(0xFF8491A2), fontSize: 11)),
+          ])),
+          const Icon(Icons.chevron_right_rounded, color: Color(0xFF8995A4)),
+        ]),
+      ),
+    ),
+  );
 }
