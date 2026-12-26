@@ -151,7 +151,7 @@ class _CardsHomePageState extends State<CardsHomePage> {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF19B7A5).withValues(alpha: .24),
+                            color: const Color(0xFF19B7A5).withOpacity(.24),
                             blurRadius: 16,
                             offset: const Offset(0, 7),
                           ),
@@ -298,12 +298,12 @@ class _BankCard extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [card.start, card.end]),
           borderRadius: BorderRadius.circular(23),
-          boxShadow: [BoxShadow(color: card.start.withValues(alpha: .22), blurRadius: 18, offset: const Offset(0, 9))],
+          boxShadow: [BoxShadow(color: card.start.withOpacity(.22), blurRadius: 18, offset: const Offset(0, 9))],
         ),
         child: Stack(
           children: [
-            Positioned(right: -32, top: -45, child: _Orb(size: 170, color: Colors.white.withValues(alpha: .07))),
-            Positioned(right: 58, bottom: -88, child: _Orb(size: 180, color: Colors.white.withValues(alpha: .06))),
+            Positioned(right: -32, top: -45, child: _Orb(size: 170, color: Colors.white.withOpacity(.07))),
+            Positioned(right: 58, bottom: -88, child: _Orb(size: 180, color: Colors.white.withOpacity(.06))),
             Padding(
               padding: const EdgeInsets.fromLTRB(21, 19, 21, 17),
               child: Column(
@@ -316,7 +316,7 @@ class _BankCard extends StatelessWidget {
                       Expanded(child: Text(card.bank, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 12))),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white.withValues(alpha: .18))),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(.18), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white.withOpacity(.18))),
                         child: Text(card.currency, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                       ),
                     ],
