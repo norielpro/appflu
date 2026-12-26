@@ -156,7 +156,8 @@ class _TransferFormState extends State<_TransferForm>{
 }
 
 class AllTransfersPage extends StatefulWidget {
-  const AllTransfersPage({super.key});
+  const AllTransfersPage({super.key, required this.cards});
+  final List<BankCardData> cards;
   @override State<AllTransfersPage> createState()=>_AllTransfersPageState();
 }
 class _AllTransfersPageState extends State<AllTransfersPage>{
