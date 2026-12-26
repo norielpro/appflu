@@ -1,6 +1,5 @@
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SecuritySettingsPage extends StatefulWidget {
@@ -13,6 +12,7 @@ class SecuritySettingsPage extends StatefulWidget {
 class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   static const _key = 'guardatos_password_hash';
   final _storage = const FlutterSecureStorage();
+  final _currentPassword = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _enabled = false;
@@ -28,6 +28,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
   @override
   void dispose() {
+    _currentPassword.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -45,6 +46,13 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
   Future<void> _save() async {
     final value = _password.text.trim();
+    if (_enabled) {
+      final currentHash = await _storage.read(key: _key);
+      if (currentHash == null || _hash(_currentPassword.text.trim()) != currentHash) {
+        _message('La contraseña actual no es correcta.');
+        return;
+      }
+    }
     if (value.length < 4) {
       _message('La contraseña debe tener al menos 4 caracteres.');
       return;
@@ -59,7 +67,9 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       if (!mounted) return;
       setState(() {
         _enabled = true;
-        _password.clear();
+        _currentPassword.clear();
+        _currentPassword.clear();
+      _password.clear();
         _confirm.clear();
       });
       _message('Contraseña activada correctamente.');
@@ -73,7 +83,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   Future<void> _remove() async {
     final currentHash = await _storage.read(key: _key);
     if (currentHash == null) return;
-    if (_hash(_password.text.trim()) != currentHash) {
+    if (_hash(_currentPassword.text.trim()) != currentHash) {
       _message('La contraseña actual no es correcta.');
       return;
     }
@@ -130,9 +140,13 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
             const SizedBox(height: 24),
             Text(_enabled ? 'Cambiar o quitar contraseña' : 'Crear contraseña de acceso', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF10253D))),
             const SizedBox(height: 8),
-            Text(_enabled ? 'Para desactivarla, escribe la contraseña actual. Para cambiarla, introduce una nueva y confírmala.' : 'Si no deseas contraseña, deja esta opción sin configurar y entrarás directamente.', style: const TextStyle(color: Color(0xFF7B8798), fontSize: 12)),
+            Text(_enabled ? 'Para cambiarla, escribe primero la contraseña actual y después la nueva. Para desactivarla, escribe la contraseña actual.' : 'Si no deseas contraseña, deja esta opción sin configurar y entrarás directamente.', style: const TextStyle(color: Color(0xFF7B8798), fontSize: 12)),
             const SizedBox(height: 18),
-            TextField(controller: _password, obscureText: _obscure, decoration: _decoration(_enabled ? 'Contraseña actual o nueva' : 'Nueva contraseña', Icons.lock_rounded)),
+            if (_enabled) ...[
+              TextField(controller: _currentPassword, obscureText: _obscure, decoration: _decoration('Contraseña actual', Icons.lock_rounded)),
+              const SizedBox(height: 12),
+            ],
+            TextField(controller: _password, obscureText: _obscure, decoration: _decoration('Nueva contraseña', Icons.lock_rounded)),
             const SizedBox(height: 12),
             TextField(controller: _confirm, obscureText: _obscure, decoration: _decoration('Confirmar nueva contraseña', Icons.lock_outline_rounded)),
             const SizedBox(height: 20),
