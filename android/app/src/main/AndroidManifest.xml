@@ -3,6 +3,8 @@
 
     <application
         android:label="GuarDatos"
+        android:icon="@drawable/guardatos_launcher"
+        android:roundIcon="@drawable/guardatos_launcher"
         android:name="${applicationName}">
         <activity
             android:name=".MainActivity"

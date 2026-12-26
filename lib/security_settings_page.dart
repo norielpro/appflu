@@ -109,7 +109,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
     ),
     filled: true,
-    fillColor: const Color(0xFFF4F6F9),
+    fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
   );
 
@@ -164,7 +164,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
               ),
             ],
             const SizedBox(height: 20),
-            const Text('La contraseña se guarda como una huella digital protegida en el almacenamiento seguro del teléfono. Si la olvidas, no existe recuperación automática.', style: TextStyle(color: Color(0xFF8793A2), fontSize: 11)),
+            Text('La contraseña se guarda como una huella digital protegida en el almacenamiento seguro del teléfono. Si la olvidas, no existe recuperación automática.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
           ],
         ),
   );
