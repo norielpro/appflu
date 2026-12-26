@@ -49,9 +49,10 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            ~/.android/debug.keystore
+          key: guardatos-gradle-signing-${{ runner.os }}-v1
           restore-keys: |
-            ${{ runner.os }}-gradle-
+            guardatos-gradle-signing-${{ runner.os }}-
 
       - name: Descargar dependencias
         run: flutter pub get
