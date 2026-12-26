@@ -11,6 +11,7 @@ import 'personal_document_page.dart';
 import 'package:crypto/crypto.dart';
 import 'identity_card_page.dart';
 import 'wallet_home_page.dart';
+import 'app_theme.dart';
 
 void main() {
   runApp(const GuarDatosApp());
@@ -18,32 +19,16 @@ void main() {
 
 class GuarDatosApp extends StatelessWidget {
   const GuarDatosApp({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    const ink = Color(0xFF101A2C);
-    const teal = Color(0xFF19B7A5);
-    return MaterialApp(
-      title: 'GuarDatos',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: teal,
-          brightness: Brightness.light,
-          surface: const Color(0xFFF4F6FA),
-        ),
-        fontFamily: 'Roboto',
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF4F6FA),
-          foregroundColor: ink,
-          elevation: 0,
-        ),
-      ),
-      home: const AppLockGate(),
-    );
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: AppThemeController.mode,
+    builder: (context, mode, _) => MaterialApp(
+      title: 'GuarDatos', debugShowCheckedModeBanner: false, themeMode: mode,
+      theme: ThemeData(useMaterial3:true,brightness:Brightness.light,scaffoldBackgroundColor:const Color(0xFFF4F6FA),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF19B7A5),brightness:Brightness.light,surface:const Color(0xFFF4F6FA)),fontFamily:'Roboto',appBarTheme:const AppBarTheme(backgroundColor:Color(0xFFF4F6FA),foregroundColor:Color(0xFF101A2C),elevation:0)),
+      darkTheme: ThemeData(useMaterial3:true,brightness:Brightness.dark,scaffoldBackgroundColor:const Color(0xFF101820),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF19B7A5),brightness:Brightness.dark,surface:const Color(0xFF18232D)),fontFamily:'Roboto',appBarTheme:const AppBarTheme(backgroundColor:Color(0xFF101820),foregroundColor:Colors.white,elevation:0)),
+      home:const AppLockGate(),
+    ),
+  );
 }
 
 class CardsHomePage extends StatefulWidget {
