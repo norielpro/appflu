@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:share_plus/share_plus.dart';
 
 class PersonalDocumentPage extends StatefulWidget {
   const PersonalDocumentPage({super.key, required this.type});
@@ -63,6 +64,31 @@ class _PersonalDocumentPageState extends State<PersonalDocumentPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _shareDocument() async {
+    final title = _health ? 'Carnet de salud' : 'Licencia de conducción';
+    final lines = <String>[
+      title,
+      for (final entry in _fields.entries)
+        if (entry.value.text.trim().isNotEmpty)
+          '${_fieldLabel(entry.key)}: ${entry.value.text.trim()}',
+      if (_bloodGroup != null && _health) 'Grupo sanguíneo: $_bloodGroup',
+      if (_category != null && !_health) 'Categoría: $_category',
+      '',
+      'Compartido desde GuarDatos.',
+    ];
+    await Share.share(lines.join('\n'), subject: title);
+  }
+
+  String _fieldLabel(String key) {
+    const labels = {
+      'name': 'Nombre', 'center': 'Centro médico', 'doctor': 'Médico/consultorio',
+      'emergencyPhone': 'Teléfono de emergencia', 'notes': 'Notas',
+      'number': 'Número de licencia', 'issuedAt': 'Expedición',
+      'expiresAt': 'Vencimiento', 'authority': 'Autoridad',
+    };
+    return labels[key] ?? key;
   }
 
   Future<void> _pickDate(String field) async {
@@ -133,7 +159,10 @@ class _PersonalDocumentPageState extends State<PersonalDocumentPage> {
   Widget build(BuildContext context) {
     final title = _health ? 'Carnet de salud' : 'Licencia de conducción';
     return Scaffold(
-      appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        actions: [IconButton(tooltip: 'Compartir datos', onPressed: _loading ? null : _shareDocument, icon: const Icon(Icons.share_rounded))],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
