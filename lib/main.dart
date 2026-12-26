@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'identity_card_page.dart';
 
 void main() {
   runApp(const GuarDatosApp());
@@ -216,6 +217,72 @@ class _CardsHomePageState extends State<CardsHomePage> {
                     _FilterChip(label: 'MLC', selected: selectedFilter == 2, onTap: () => setState(() => selectedFilter = 2)),
                     _FilterChip(label: 'USD', selected: selectedFilter == 3, onTap: () => setState(() => selectedFilter = 3)),
                   ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 17, 20, 0),
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(19),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(19),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const IdentityCardPage(),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE6F4F2),
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: const Icon(
+                              Icons.badge_rounded,
+                              color: Color(0xFF138E85),
+                              size: 26,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Carnet de identidad',
+                                  style: TextStyle(
+                                    color: Color(0xFF10253D),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Número, tomo, folio, grupo sanguíneo y foto',
+                                  style: TextStyle(
+                                    color: Color(0xFF8491A2),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: Color(0xFF8995A4),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
