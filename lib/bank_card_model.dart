@@ -35,7 +35,10 @@ class BankCardData {
     }
   }
 
-  String get displayNumber => number.replaceAllMapped(\n    RegExp(r'.{4}'), (match) => '${match.group(0)} ',\n  ).trim();\n\n  Map<String, dynamic> toJson() => {
+  String get displayNumber => number.replaceAllMapped(
+    RegExp(r'.{4}'), (match) => (match.group(0) ?? '') + ' ',
+  ).trim();
+  Map<String, dynamic> toJson() => {
     'id': id, 'bank': bank, 'product': product, 'currency': currency,
     'number': number, 'owner': owner, 'phone': phone,
   };
