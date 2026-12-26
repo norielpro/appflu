@@ -415,7 +415,7 @@ class CardActionsSheet extends StatelessWidget {
             _ActionTile(
               icon: Icons.qr_code_2_rounded,
               label: 'Código QR para Transfermóvil',
-              subtitle: 'Pendiente de validar el formato oficial ETECSA',
+              subtitle: 'Genera el QR de transferencia como en tu app anterior',
               onTap: () {
                 final transferPayload =
                     'TRANSFERMOVIL_ETECSA,TRANSFERENCIA,$cleanNumber,';
