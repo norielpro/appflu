@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'bank_card_model.dart';
+import 'bank_card_form_page.dart';
 import 'identity_card_page.dart';
 
 void main() {
@@ -38,28 +42,6 @@ class GuarDatosApp extends StatelessWidget {
   }
 }
 
-class BankCardData {
-  const BankCardData({
-    required this.bank,
-    required this.product,
-    required this.currency,
-    required this.number,
-    required this.owner,
-    required this.phone,
-    required this.start,
-    required this.end,
-  });
-
-  final String bank;
-  final String product;
-  final String currency;
-  final String number;
-  final String owner;
-  final String phone;
-  final Color start;
-  final Color end;
-}
-
 class CardsHomePage extends StatefulWidget {
   const CardsHomePage({super.key});
 
@@ -70,49 +52,100 @@ class CardsHomePage extends StatefulWidget {
 class _CardsHomePageState extends State<CardsHomePage> {
   int selectedFilter = 0;
 
-  // Datos ficticios de demostración. Se sustituirán por los datos cifrados del usuario.
-  final cards = const <BankCardData>[
-    BankCardData(
-      bank: 'BANDEC',
-      product: 'Tarjeta magnética',
-      currency: 'CUP',
-      number: '0000 0000 0000 0000',
-      owner: 'CLIENTE DEMO',
-      phone: '50000000',
-      start: Color(0xFF8F1838),
-      end: Color(0xFFD34B62),
-    ),
-    BankCardData(
-      bank: 'BPA',
-      product: 'Tarjeta magnética',
-      currency: 'MLC',
-      number: '1111 1111 1111 1111',
-      owner: 'CLIENTE DEMO',
-      phone: '50000000',
-      start: Color(0xFF075C4D),
-      end: Color(0xFF25A58A),
-    ),
-    BankCardData(
-      bank: 'BANCO METROPOLITANO',
-      product: 'Tarjeta magnética',
-      currency: 'CUP',
-      number: '2222 2222 2222 2222',
-      owner: 'CLIENTE DEMO',
-      phone: '50000000',
-      start: Color(0xFF176B69),
-      end: Color(0xFF55B6A6),
-    ),
-    BankCardData(
-      bank: 'BANDEC',
-      product: 'Tropical',
-      currency: 'USD',
-      number: '3333 3333 3333 3333',
-      owner: 'CLIENTE DEMO',
-      phone: '50000000',
-      start: Color(0xFF173B68),
-      end: Color(0xFF4386B9),
-    ),
-  ];
+  final List<BankCardData> cards = [];
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  bool _loadingCards = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCards();
+  }
+
+  Future<void> _loadCards() async {
+    try {
+      final raw = await _storage.read(key: 'guardatos_bank_cards');
+      if (raw != null) {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        cards
+          ..clear()
+          ..addAll(decoded.map((item) => BankCardData.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              )));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudieron cargar las tarjetas guardadas.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingCards = false);
+    }
+  }
+
+  Future<void> _persistCards() async {
+    await _storage.write(
+      key: 'guardatos_bank_cards',
+      value: jsonEncode(cards.map((card) => card.toJson()).toList()),
+    );
+  }
+
+  Future<void> _addCard() async {
+    final card = await Navigator.push<BankCardData>(
+      context,
+      MaterialPageRoute(builder: (_) => const BankCardFormPage()),
+    );
+    if (card == null || !mounted) return;
+    setState(() => cards.add(card));
+    await _persistCards();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarjeta guardada correctamente.')),
+      );
+    }
+  }
+
+  Future<void> _editCard(BankCardData oldCard) async {
+    Navigator.pop(context);
+    final updated = await Navigator.push<BankCardData>(
+      context,
+      MaterialPageRoute(builder: (_) => BankCardFormPage(card: oldCard)),
+    );
+    if (updated == null || !mounted) return;
+    final index = cards.indexWhere((card) => card.id == oldCard.id);
+    if (index >= 0) {
+      setState(() => cards[index] = updated);
+      await _persistCards();
+    }
+  }
+
+  Future<void> _deleteCard(BankCardData card) async {
+    Navigator.pop(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar tarjeta'),
+        content: const Text('¿Quieres eliminar esta tarjeta guardada? Esta acción no se puede deshacer.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB3261E)),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => cards.removeWhere((item) => item.id == card.id));
+    await _persistCards();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarjeta eliminada.')),
+      );
+    }
+  }
 
   List<BankCardData> get visibleCards {
     if (selectedFilter == 1) return cards.where((c) => c.currency == 'CUP').toList();
@@ -126,7 +159,7 @@ class _CardsHomePageState extends State<CardsHomePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => CardActionsSheet(card: card),
+      builder: (context) => CardActionsSheet(\n        card: card,\n        onEdit: () => _editCard(card),\n        onDelete: () => _deleteCard(card),\n      ),
     );
   }
 
@@ -571,7 +604,7 @@ class CardActionsSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'El código contiene el formato de transferencia usado en tu aplicación anterior.',
+                            'Formato QR pendiente de validar con una lectura real de Transfermóvil. No lo uses como comprobante de compatibilidad.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Color(0xFF929CAB),
