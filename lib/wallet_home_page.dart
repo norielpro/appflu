@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'app_theme.dart';
 import 'bank_card_model.dart';
 import 'bank_card_form_page.dart';
 import 'security_settings_page.dart';
@@ -22,7 +24,9 @@ class _WalletHomePageState extends State<WalletHomePage> {
   final keys = {'identity':'guardatos_identity_collection_v2','health':'guardatos_health_collection_v2','driving':'guardatos_driving_collection_v2'};
   final types = ['identity','health','driving'];
   final titles = ['Tarjetas','Identidad','Salud','Conducción'];
-  @override void initState(){super.initState();load();}
+  @override void initState(){super.initState();_loadTheme();load();}
+  Future<void> _loadTheme() async { final v=await storage.read(key:'guardatos_theme_mode'); AppThemeController.setDark(v=='dark'); }
+  Future<void> _toggleTheme() async { final dark=AppThemeController.mode.value!=ThemeMode.dark; AppThemeController.setDark(dark); await storage.write(key:'guardatos_theme_mode',value:dark?'dark':'light'); if(mounted)msg(dark?'Modo oscuro activado':'Modo claro activado'); }
   @override void dispose(){pager.dispose();super.dispose();}
   Future<void> load() async {
     try {
@@ -88,6 +92,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
       Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF19B7A5),Color(0xFF087F88)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.shield,color:Colors.white)),
       const SizedBox(width:11),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:ink)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Colors.blueGrey))])),
+      IconButton(tooltip:'Cambiar tema',onPressed:_toggleTheme,icon:ValueListenableBuilder<ThemeMode>(valueListenable:AppThemeController.mode,builder:(_,mode,__)=>Icon(mode==ThemeMode.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded))),
       IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())),icon:const Icon(Icons.settings_rounded))
     ])),
     Padding(padding:const EdgeInsets.fromLTRB(22,8,22,10),child:Row(children:[
@@ -109,10 +114,14 @@ class _WalletHomePageState extends State<WalletHomePage> {
     Expanded(child:cards.isEmpty?empty('Todavía no tienes tarjetas','Añade tu primera tarjeta bancaria.'):
       ListView.builder(padding:const EdgeInsets.all(18),itemCount:cards.length,itemBuilder:(_,i){
         final c=cards[i];return Padding(padding:const EdgeInsets.only(bottom:14),child:InkWell(onTap:()=>showModalBottomSheet(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(_)=>_BankActions(card:c,onEdit:()=>editCard(c),onDelete:()async{if(await confirmDelete()&&mounted){setState(()=>cards.removeWhere((x)=>x.id==c.id));await saveCards();}})),
-          child:Container(height:174,padding:const EdgeInsets.all(19),decoration:BoxDecoration(gradient:LinearGradient(colors:[c.start,c.end]),borderRadius:BorderRadius.circular(22),boxShadow:[BoxShadow(color:c.start.withOpacity(.18),blurRadius:15,offset:const Offset(0,7))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[const Icon(Icons.account_balance,color:Colors.white70),const SizedBox(width:8),Expanded(child:Text(c.bank,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900))),Text(c.currency,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900))]),
-            const Spacer(),Text(c.displayNumber,style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w800,letterSpacing:1)),
-            const Spacer(),Row(children:[Expanded(child:Text(c.owner.toUpperCase(),style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w800))),Text(c.product,style:const TextStyle(color:Colors.white70,fontSize:10))])
+          child:Container(height:190,padding:const EdgeInsets.fromLTRB(21,19,21,17),clipBehavior:Clip.antiAlias,decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[c.start,c.end]),borderRadius:BorderRadius.circular(23),boxShadow:[BoxShadow(color:c.start.withOpacity(.22),blurRadius:18,offset:const Offset(0,9))]),child:Stack(children:[
+            Positioned(right:-32,top:-45,child:Container(width:170,height:170,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:Colors.white.withOpacity(.07),width:28)))),
+            Positioned(right:58,bottom:-88,child:Container(width:180,height:180,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:Colors.white.withOpacity(.06),width:28)))),
+            Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Row(children:[const Icon(Icons.account_balance_rounded,color:Colors.white,size:21),const SizedBox(width:8),Expanded(child:Text(c.bank,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,letterSpacing:1.1,fontSize:12))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:Colors.white.withOpacity(.18),borderRadius:BorderRadius.circular(9),border:Border.all(color:Colors.white.withOpacity(.18))),child:Text(c.currency,style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w800)))]),
+              const Spacer(),const Icon(Icons.contactless_rounded,color:Colors.white70,size:24),const SizedBox(height:8),Text(c.displayNumber,style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w700,letterSpacing:1.2)),const Spacer(),
+              Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c.owner.toUpperCase(),style:const TextStyle(color:Colors.white70,fontSize:9,letterSpacing:1.1)),const SizedBox(height:4),Text(c.product.toUpperCase(),style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w700,letterSpacing:.8))])),const Icon(Icons.wifi_tethering_rounded,color:Colors.white70,size:24)])
+            ])
           ]))));
       })),
     addButton('Añadir tarjeta',addCard)
@@ -141,13 +150,23 @@ class _WalletHomePageState extends State<WalletHomePage> {
 class _BankActions extends StatelessWidget {
   const _BankActions({required this.card,required this.onEdit,required this.onDelete});
   final BankCardData card;final VoidCallback onEdit;final VoidCallback onDelete;
-  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(22),decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(26))),child:Column(mainAxisSize:MainAxisSize.min,children:[
-    Text(card.bank,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:18)),Text(card.displayNumber),
-    ListTile(leading:const Icon(Icons.copy),title:const Text('Copiar número'),onTap:(){Clipboard.setData(ClipboardData(text:card.number));Navigator.pop(context);}),
-    ListTile(leading:const Icon(Icons.share),title:const Text('Compartir tarjeta'),onTap:(){Share.share('${card.bank} · ${card.currency}\n${card.displayNumber}\nTitular: ${card.owner}\nTeléfono: ${card.phone}');Navigator.pop(context);}),
-    ListTile(leading:const Icon(Icons.edit),title:const Text('Editar'),onTap:(){Navigator.pop(context);onEdit();}),
-    ListTile(leading:const Icon(Icons.delete_outline),title:const Text('Eliminar'),onTap:(){Navigator.pop(context);onDelete();})
-  ]));
+  @override Widget build(BuildContext context) {
+    final clean=card.number.replaceAll(RegExp(r'\\s'),'');
+    final scheme=Theme.of(context).colorScheme;
+    return Container(padding:const EdgeInsets.fromLTRB(22,18,22,28),decoration:BoxDecoration(color:scheme.surface,borderRadius:const BorderRadius.vertical(top:Radius.circular(26))),child:SafeArea(top:false,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Container(width:38,height:4,decoration:BoxDecoration(color:scheme.outlineVariant,borderRadius:BorderRadius.circular(8))),
+      const SizedBox(height:16),Row(children:[Expanded(child:Text(card.bank,style:TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:scheme.onSurface))),Text(card.currency,style:TextStyle(fontWeight:FontWeight.w800,color:scheme.primary))]),
+      const SizedBox(height:7),Text(card.displayNumber,style:TextStyle(fontSize:20,fontWeight:FontWeight.w800,letterSpacing:1.2,color:scheme.onSurface)),
+      Text('${card.owner}  •  Móvil: ${card.phone}',style:TextStyle(fontSize:12,color:scheme.onSurfaceVariant)),
+      const SizedBox(height:18),
+      ListTile(leading:const Icon(Icons.copy_rounded),title:const Text('Copiar número'),onTap:()async{await Clipboard.setData(ClipboardData(text:clean));if(context.mounted){Navigator.pop(context);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Número copiado correctamente')));}}),
+      ListTile(leading:const Icon(Icons.qr_code_2_rounded),title:const Text('Mostrar QR para Transfermóvil'),subtitle:const Text('Escanéalo desde la opción Transferencia'),onTap:(){showDialog<void>(context:context,builder:(d)=>AlertDialog(title:const Text('QR para Transfermóvil'),content:Column(mainAxisSize:MainAxisSize.min,children:[QrImageView(data:'TRANSFERMOVIL_ETECSA,TRANSFERENCIA,$clean,',version:QrVersions.auto,size:230,backgroundColor:Colors.white,errorCorrectionLevel:QrErrorCorrectLevel.M),const SizedBox(height:12),Text(clean,style:const TextStyle(fontWeight:FontWeight.w800,letterSpacing:1))]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const Text('Cerrar'))]));}),
+      ListTile(leading:const Icon(Icons.share_rounded),title:const Text('Compartir tarjeta'),onTap:()async{final yes=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(title:const Text('Compartir datos bancarios'),content:const Text('Vas a compartir el número de tarjeta, titular y teléfono asociado. ¿Deseas continuar?'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Compartir'))]));if(yes==true){await Share.share('Tarjeta ${card.bank} (${card.currency})\\nNúmero: $clean\\nMóvil: ${card.phone}\\nTitular: ${card.owner}');if(context.mounted)Navigator.pop(context);}}),
+      ListTile(leading:const Icon(Icons.edit_rounded),title:const Text('Editar'),onTap:(){Navigator.pop(context);onEdit();}),
+      ListTile(leading:const Icon(Icons.delete_outline_rounded),title:const Text('Eliminar'),onTap:(){Navigator.pop(context);onDelete();}),
+      const SizedBox(height:8),Text('Comparte estos datos solo con personas de confianza.',style:TextStyle(fontSize:11,color:scheme.onSurfaceVariant))
+    ])));
+  }
 }
 
 class _DocForm extends StatefulWidget {
