@@ -190,7 +190,15 @@ class _AllTransfersPageState extends State<AllTransfersPage>{
   @override Widget build(BuildContext context){
     final scheme=Theme.of(context).colorScheme;final list=_monthItems..sort((a,b)=>DateTime.parse(b['date']).compareTo(DateTime.parse(a['date'])));
     final currencies=_monthItems.map((e)=>(e['currency']??'CUP').toString()).toSet().toList()..sort();
-    final senders=<String,double>{};for(final e in _read){final name=(e['sender']??'Sin remitente').toString();senders[name]=(senders[name]??0)+(double.tryParse('${e['amount']}')??0);}
+    final senders=<String,double>{};final cardTotals=<String,double>{};
+    for(final e in _read){
+      final currency=(e['currency']??'CUP').toString();
+      final name=(e['sender']??'Sin remitente').toString();
+      final senderKey='$name · $currency';
+      senders[senderKey]=(senders[senderKey]??0)+(double.tryParse('${e['amount']}')??0);
+      final cardKey='${e['cardName']??'Tarjeta'} · $currency';
+      cardTotals[cardKey]=(cardTotals[cardKey]??0)+(double.tryParse('${e['amount']}')??0);
+    }
     return Scaffold(appBar:AppBar(title:const Text('Todas las transferencias')),body:_loading?const Center(child:CircularProgressIndicator()):Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(16,12,16,8),child:DropdownButtonFormField<String>(value:_months.contains(_month)?_month:_months.first,decoration:const InputDecoration(labelText:'Consultar mes',prefixIcon:Icon(Icons.calendar_month)),items:_months.map((m)=>DropdownMenuItem(value:m,child:Text(_monthLabel(m)))).toList(),onChanged:(v)=>setState(()=>_month=v??_month))),
       Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:8),child:Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:scheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(18)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -200,6 +208,8 @@ class _AllTransfersPageState extends State<AllTransfersPage>{
       ]))),
       if(senders.isNotEmpty)Padding(padding:const EdgeInsets.fromLTRB(16,0,16,8),child:Align(alignment:Alignment.centerLeft,child:Text('Por remitente · transferencias leídas',style:TextStyle(color:scheme.onSurface,fontWeight:FontWeight.w800)))),
       if(senders.isNotEmpty)SizedBox(height:senders.length>3?100:senders.length*42,child:ListView(shrinkWrap:true,children:(senders.entries.toList()..sort((a,b)=>b.value.compareTo(a.value))).map((e)=>ListTile(dense:true,title:Text(e.key),trailing:Text(e.value.toStringAsFixed(2),style:TextStyle(fontWeight:FontWeight.w800,color:scheme.primary)))).toList())),
+      if(cardTotals.isNotEmpty)Padding(padding:const EdgeInsets.fromLTRB(16,4,16,4),child:Align(alignment:Alignment.centerLeft,child:Text('Totales por tarjeta · leídas',style:TextStyle(color:scheme.onSurface,fontWeight:FontWeight.w800)))),
+      if(cardTotals.isNotEmpty)SizedBox(height:cardTotals.length>2?90:cardTotals.length*42,child:ListView(shrinkWrap:true,children:(cardTotals.entries.toList()..sort((a,b)=>b.value.compareTo(a.value))).map((e)=>ListTile(dense:true,title:Text(e.key),trailing:Text(e.value.toStringAsFixed(2),style:TextStyle(fontWeight:FontWeight.w800,color:scheme.primary)))).toList())),
       Padding(padding:const EdgeInsets.fromLTRB(16,8,16,4),child:Align(alignment:Alignment.centerLeft,child:Text('Movimientos del mes',style:TextStyle(color:scheme.onSurface,fontWeight:FontWeight.w800)))),
       Expanded(child:list.isEmpty?Center(child:Text('No hay transferencias en este mes.',style:TextStyle(color:scheme.onSurfaceVariant))):ListView.builder(itemCount:list.length,itemBuilder:(_,i){final e=list[i];final date=DateTime.parse(e['date']);return ListTile(leading:CircleAvatar(child:Icon(e['read']==true?Icons.mark_email_read:Icons.mark_email_unread)),title:Text('${e['sender']??'Sin remitente'}'),subtitle:Text('${e['cardName']??'Tarjeta'} · ${date.day}/${date.month}/${date.year} · ${e['read']==true?'Leída':'Pendiente'}'),trailing:Text('${double.tryParse('${e['amount']}')?.toStringAsFixed(2)??e['amount']} ${e['currency']??''}',style:TextStyle(fontWeight:FontWeight.w900,color:scheme.primary)));}))
     ]));
