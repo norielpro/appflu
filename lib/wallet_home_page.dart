@@ -90,8 +90,8 @@ class _WalletHomePageState extends State<WalletHomePage> {
   @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
     Padding(padding:const EdgeInsets.fromLTRB(20,15,18,8),child:Row(children:[
       Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF19B7A5),Color(0xFF087F88)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.shield,color:Colors.white)),
-      const SizedBox(width:11),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Colors.blueGrey))])),
+      const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant))])),
       IconButton(tooltip:'Cambiar tema',onPressed:_toggleTheme,icon:ValueListenableBuilder<ThemeMode>(valueListenable:AppThemeController.mode,builder:(_,mode,__)=>Icon(mode==ThemeMode.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded))),
       IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())),icon:const Icon(Icons.settings_rounded))
     ])),
