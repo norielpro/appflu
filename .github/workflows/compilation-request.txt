@@ -1,0 +1,1 @@
+Este archivo activa la compilación automática de prueba de GuarDatos en la rama feature/flutter-app. No forma parte de la aplicación.
