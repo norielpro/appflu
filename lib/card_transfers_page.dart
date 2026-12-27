@@ -98,7 +98,7 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
       final check=await _storage.read(key:_storageKey);
       if(check!=encoded)throw StateError('La verificación del guardado no coincidió');
       if(!mounted)return false;
-      setState(()=>_items..clear()..addAll(next));
+      setState((){_items..clear()..addAll(next);});
       _message(old==null?'Transferencia guardada correctamente.':'Transferencia actualizada y guardada.');
       return true;
     }catch(_){
