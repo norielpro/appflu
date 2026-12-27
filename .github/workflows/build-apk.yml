@@ -6,6 +6,7 @@ on:
       - main
       - feature/flutter-app
       - feature/guardatos-wallet-collections
+      - feature/guardatos-profile-backup
   workflow_dispatch:
 
 concurrency:
