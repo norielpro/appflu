@@ -87,8 +87,6 @@ class GuarDatosBackup {
     // Se conserva la contraseña de acceso que ya esté configurada en este teléfono.
     final current = await _storage.readAll();
     final currentPasswordHash = current[_passwordKey];
-    final confirmed = await _confirmReplace();
-    if (!confirmed) return;
     try {
       await _storage.deleteAll();
       for (final entry in restored.entries) {
@@ -105,11 +103,6 @@ class GuarDatosBackup {
       }
       rethrow;
     }
-  }
-
-  static Future<bool> _confirmReplace() async {
-    // La confirmación se realiza desde la pantalla de ajustes antes de llamar al método.
-    return true;
   }
 
   static List<int> _randomBytes(int length) {
