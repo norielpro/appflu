@@ -12,6 +12,7 @@ import 'package:crypto/crypto.dart';
 import 'identity_card_page.dart';
 import 'wallet_home_page.dart';
 import 'app_theme.dart';
+import 'onboarding_page.dart';
 
 void main() {
   runApp(const GuarDatosApp());
@@ -26,7 +27,7 @@ class GuarDatosApp extends StatelessWidget {
       title: 'GuarDatos', debugShowCheckedModeBanner: false, themeMode: mode,
       theme: ThemeData(useMaterial3:true,brightness:Brightness.light,scaffoldBackgroundColor:const Color(0xFFF4F6FA),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF19B7A5),brightness:Brightness.light,surface:const Color(0xFFF4F6FA)),fontFamily:'Roboto',inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xFFEEF2F6),labelStyle:const TextStyle(color:Color(0xFF536273)),hintStyle:const TextStyle(color:Color(0xFF7B8798)),border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(14)))),dialogTheme:const DialogThemeData(backgroundColor:Color(0xFFFFFFFF),surfaceTintColor:Colors.transparent),appBarTheme:const AppBarTheme(backgroundColor:Color(0xFFF4F6FA),foregroundColor:Color(0xFF101A2C),elevation:0)),
       darkTheme: ThemeData(useMaterial3:true,brightness:Brightness.dark,scaffoldBackgroundColor:const Color(0xFF101820),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF19B7A5),brightness:Brightness.dark,surface:const Color(0xFF18232D)),fontFamily:'Roboto',inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:const Color(0xFF24323E),labelStyle:const TextStyle(color:Color(0xFFD2DCE5)),hintStyle:const TextStyle(color:Color(0xFFA9B7C4)),border:OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(14)))),dialogTheme:const DialogThemeData(backgroundColor:Color(0xFF1C2934),surfaceTintColor:Colors.transparent,titleTextStyle:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w700),contentTextStyle:TextStyle(color:Color(0xFFDCE5EC))),appBarTheme:const AppBarTheme(backgroundColor:Color(0xFF101820),foregroundColor:Colors.white,elevation:0)),
-      home:const AppLockGate(),
+      home:const FirstLaunchGate(),
     ),
   );
 }
@@ -761,6 +762,50 @@ class _ActionTile extends StatelessWidget {
   );
 }
 
+
+
+class FirstLaunchGate extends StatefulWidget {
+  const FirstLaunchGate({super.key});
+  @override
+  State<FirstLaunchGate> createState() => _FirstLaunchGateState();
+}
+
+class _FirstLaunchGateState extends State<FirstLaunchGate> {
+  static const _storage = FlutterSecureStorage();
+  bool? _completed;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOnboardingState();
+  }
+
+  Future<void> _loadOnboardingState() async {
+    try {
+      final value = await _storage.read(key: 'guardatos_onboarding_completed_v1');
+      if (mounted) setState(() => _completed = value == 'true');
+    } catch (_) {
+      // Si no se puede leer la preferencia, mostramos la bienvenida por seguridad.
+      if (mounted) setState(() => _completed = false);
+    }
+  }
+
+  Future<void> _finishOnboarding() async {
+    await _storage.write(key: 'guardatos_onboarding_completed_v1', value: 'true');
+    if (mounted) setState(() => _completed = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_completed == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!_completed!) {
+      return OnboardingPage(onFinished: _finishOnboarding);
+    }
+    return const AppLockGate();
+  }
+}
 
 class AppLockGate extends StatefulWidget {
   const AppLockGate({super.key});
