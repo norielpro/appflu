@@ -121,7 +121,9 @@ class _WalletHomePageState extends State<WalletHomePage> {
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('GuarDatos',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface,letterSpacing:-.5)),
         const SizedBox(height:2),
-        Text(_greeting,style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Theme.of(context).colorScheme.primary)),\n        const SizedBox(height:2),\n        Text(_greetingWish,style:TextStyle(fontSize:10,color:Theme.of(context).colorScheme.onSurfaceVariant))
+        Text(_greeting,style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Theme.of(context).colorScheme.primary)),
+        const SizedBox(height:2),
+        Text(_greetingWish,style:TextStyle(fontSize:10,color:Theme.of(context).colorScheme.onSurfaceVariant))
       ])),
       PopupMenuButton<int>(
         tooltip:'Más opciones',
