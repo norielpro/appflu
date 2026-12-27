@@ -9,6 +9,7 @@ import 'bank_card_model.dart';
 import 'bank_card_form_page.dart';
 import 'security_settings_page.dart';
 import 'card_transfers_page.dart';
+import 'help_page.dart';
 
 class WalletHomePage extends StatefulWidget {
   const WalletHomePage({super.key});
@@ -94,6 +95,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
       const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant))])),
       IconButton(tooltip:'Todas las transferencias',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AllTransfersPage(cards:List<BankCardData>.unmodifiable(cards)))),icon:const Icon(Icons.receipt_long_rounded)),
+      IconButton(tooltip:'Ayuda',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const HelpPage())),icon:const Icon(Icons.help_outline_rounded)),
       IconButton(tooltip:'Cambiar tema',onPressed:_toggleTheme,icon:ValueListenableBuilder<ThemeMode>(valueListenable:AppThemeController.mode,builder:(_,mode,__)=>Icon(mode==ThemeMode.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded))),
       IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())),icon:const Icon(Icons.settings_rounded))
     ])),
