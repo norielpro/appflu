@@ -3,6 +3,7 @@ name: Compilar APK de GuarDatos
 on:
   push:
     branches:
+      - main
       - feature/flutter-app
       - feature/guardatos-wallet-collections
   workflow_dispatch:
