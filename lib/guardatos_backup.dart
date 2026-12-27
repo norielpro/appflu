@@ -84,6 +84,7 @@ class GuarDatosBackup {
     final restored = Map<String, String>.from((payload['data'] as Map).map(
       (key, value) => MapEntry(key.toString(), value.toString()),
     ));
+    restored.remove(_passwordKey);
 
     // Se conserva la contraseña de acceso que ya esté configurada en este teléfono.
     final current = await _storage.readAll();
