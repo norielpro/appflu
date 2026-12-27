@@ -70,12 +70,41 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
   String _money(dynamic value)=>'${(double.tryParse(value.toString())??0).toStringAsFixed(2)} ${widget.card.currency}';
   double _total(List<Map<String,dynamic>> list)=>list.fold(0.0,(sum,e)=>sum+(double.tryParse(e['amount'].toString())??0));
   Future<void> _edit([Map<String,dynamic>? old]) async {
-    final result=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,builder:(_)=>_TransferForm(card:widget.card,old:old));
-    if(result==null||!mounted)return;
-    final previous=old==null?null:Map<String,dynamic>.from(old);
-    setState((){if(old==null){result['id']='${widget.card.id}_${DateTime.now().microsecondsSinceEpoch}';result['cardId']=widget.card.id;result['cardName']=widget.card.bank;result['currency']=widget.card.currency;result['saved']=true;result['read']=false;_items.add(result);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]={...result,'id':old['id'],'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':old['saved']==true,'read':old['read']==true};}});
-    try{await _persist();_message(old==null?'Transferencia registrada y guardada localmente.':'Transferencia actualizada y guardada.');}
-    catch(_){setState((){if(old==null){_items.removeWhere((e)=>e['id']==result['id']);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]=previous!;}});_message('ERROR: no se pudo guardar. Comprueba el espacio y los permisos del teléfono.');}
+    await showModalBottomSheet<bool>(
+      context:context,
+      isScrollControlled:true,
+      useSafeArea:true,
+      backgroundColor:Colors.transparent,
+      builder:(_)=>_TransferForm(
+        card:widget.card,
+        old:old,
+        onSave:(values)=>_saveTransfer(old,values),
+      ),
+    );
+  }
+  Future<bool> _saveTransfer(Map<String,dynamic>? old,Map<String,dynamic> values) async {
+    final next=_items.map((e)=>Map<String,dynamic>.from(e)).toList();
+    if(old==null){
+      next.add({...values,'id':'${widget.card.id}_${DateTime.now().microsecondsSinceEpoch}','cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':true,'read':false});
+    }else{
+      final index=next.indexWhere((e)=>e['id']==old['id']);
+      if(index<0)return false;
+      next[index]={...values,'id':old['id'],'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':old['saved']==true,'read':old['read']==true};
+    }
+    try{
+      // El botón no cierra el formulario hasta confirmar que el almacenamiento seguro escribió el registro.
+      final encoded=jsonEncode(next);
+      await _storage.write(key:_storageKey,value:encoded);
+      final check=await _storage.read(key:_storageKey);
+      if(check!=encoded)throw StateError('La verificación del guardado no coincidió');
+      if(!mounted)return false;
+      setState(()=>_items..clear()..addAll(next));
+      _message(old==null?'Transferencia guardada correctamente.':'Transferencia actualizada y guardada.');
+      return true;
+    }catch(_){
+      _message('No se pudo guardar la transferencia. El formulario permanece abierto; inténtalo otra vez.');
+      return false;
+    }
   }
   Future<void> _changeStatus(Map<String,dynamic> item,{required bool read}) async {
     final before=Map<String,dynamic>.from(item);
@@ -127,12 +156,17 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
   }
 }
 class _TransferForm extends StatefulWidget {
-  const _TransferForm({required this.card,this.old});
-  final BankCardData card;final Map<String,dynamic>? old;
+  const _TransferForm({required this.card,this.old,required this.onSave});
+  final BankCardData card;
+  final Map<String,dynamic>? old;
+  final Future<bool> Function(Map<String,dynamic>) onSave;
   @override State<_TransferForm> createState()=>_TransferFormState();
 }
 class _TransferFormState extends State<_TransferForm>{
-  final _form=GlobalKey<FormState>();late final TextEditingController _sender,_amount,_reference,_note;late DateTime _date;
+  final _form=GlobalKey<FormState>();
+  late final TextEditingController _sender,_amount,_reference,_note;
+  late DateTime _date;
+  bool _saving=false;
   @override void initState(){super.initState();final d=widget.old;_sender=TextEditingController(text:d?['sender']??'');_amount=TextEditingController(text:d?['amount']??'');_reference=TextEditingController(text:d?['reference']??'');_note=TextEditingController(text:d?['note']??'');_date=d==null?DateTime.now():DateTime.parse(d['date'] as String);}
   @override void dispose(){_sender.dispose();_amount.dispose();_reference.dispose();_note.dispose();super.dispose();}
   @override Widget build(BuildContext context){
@@ -148,7 +182,24 @@ class _TransferFormState extends State<_TransferForm>{
         const SizedBox(height:8),TextFormField(controller:_reference,decoration:dec('Referencia / número de operación (opcional)',Icons.tag)),
         const SizedBox(height:12),TextFormField(controller:_note,maxLines:3,decoration:dec('Nota (opcional)',Icons.notes))
       ])),
-      SizedBox(width:double.infinity,height:50,child:FilledButton.icon(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,{'sender':_sender.text.trim(),'amount':double.parse(_amount.text.replaceAll(',','.')).toStringAsFixed(2),'date':DateTime(_date.year,_date.month,_date.day).toIso8601String(),'reference':_reference.text.trim(),'note':_note.text.trim()});},icon:const Icon(Icons.save),label:const Text('Guardar transferencia')))
+      SizedBox(width:double.infinity,height:50,child:FilledButton.icon(
+        onPressed:_saving?null:()async{
+          if(!_form.currentState!.validate())return;
+          setState(()=>_saving=true);
+          final ok=await widget.onSave({
+            'sender':_sender.text.trim(),
+            'amount':double.parse(_amount.text.replaceAll(',','.')).toStringAsFixed(2),
+            'date':DateTime(_date.year,_date.month,_date.day).toIso8601String(),
+            'reference':_reference.text.trim(),
+            'note':_note.text.trim(),
+          });
+          if(!mounted)return;
+          setState(()=>_saving=false);
+          if(ok)Navigator.pop(context,true);
+        },
+        icon:_saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save),
+        label:Text(_saving?'Guardando…':'Guardar transferencia'),
+      ))
     ])));
   }
 }
