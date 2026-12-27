@@ -26,44 +26,43 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
   }
   @override void initState(){super.initState();_tabs=TabController(length:2,vsync:this);_load();}
   @override void dispose(){_tabs.dispose();super.dispose();}
+  String get _storageKey => 'guardatos_transfers_${widget.card.id}_v2';
   Future<void> _load() async {
     try {
-      final raw=await _storage.read(key:allTransfersStorageKey);
-      final all=<Map<String,dynamic>>[];
-      if(raw!=null)all.addAll((jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)));
-      final existing=all.where((e)=>e['cardId']==widget.card.id).toList();
-      if(existing.isEmpty){
-        // Importa también registros antiguos aunque ya exista el registro global.
+      // Cada tarjeta tiene su propio archivo seguro: no se pisan registros de otras tarjetas.
+      var raw=await _storage.read(key:_storageKey);
+      if(raw==null){
+        final globalRaw=await _storage.read(key:allTransfersStorageKey);
+        if(globalRaw!=null){
+          final global=(jsonDecode(globalRaw) as List).map((e)=>Map<String,dynamic>.from(e)).where((e)=>e['cardId']==widget.card.id).toList();
+          if(global.isNotEmpty){
+            _items.addAll(global);
+            await _writeCard();
+          }
+        }
+      }
+      raw=await _storage.read(key:_storageKey);
+      if(raw!=null && _items.isEmpty) {
+        _items.addAll((jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)));
+      }
+      if(_items.isEmpty){
         final legacy=await _storage.read(key:_legacyKey);
         if(legacy!=null){
-          final migrated=(jsonDecode(legacy) as List).map((e)=>Map<String,dynamic>.from(e)).map((e)=>{...e,'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency}).toList();
-          all.addAll(migrated);
-          await _writeAll(all);
+          final migrated=(jsonDecode(legacy) as List).map((e)=>Map<String,dynamic>.from(e)).map((e)=>{...e,'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':true}).toList();
           _items.addAll(migrated);
+          await _writeCard();
         }
-      } else {
-        _items.addAll(existing);
       }
     } catch(_){if(mounted)_message('No se pudieron cargar las transferencias. No se ha eliminado ningún registro.');}
     if(mounted)setState(()=>_loading=false);
   }
-  Future<List<Map<String,dynamic>>> _readAll() async {
-    final raw=await _storage.read(key:allTransfersStorageKey);
-    if(raw==null)return [];
-    return (jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+  Future<void> _writeCard() async {
+    final encoded=jsonEncode(_items);
+    await _storage.write(key:_storageKey,value:encoded);
+    final check=await _storage.read(key:_storageKey);
+    if(check!=encoded)throw StateError('No se pudo verificar el guardado de esta tarjeta');
   }
-  Future<void> _writeAll(List<Map<String,dynamic>> all) async {
-    final encoded=jsonEncode(all);
-    await _storage.write(key:allTransfersStorageKey,value:encoded);
-    final check=await _storage.read(key:allTransfersStorageKey);
-    if(check!=encoded)throw StateError('No se pudo verificar el guardado local');
-  }
-  Future<void> _persist() async {
-    final all=await _readAll();
-    all.removeWhere((e)=>e['cardId']==widget.card.id);
-    all.addAll(_items);
-    await _writeAll(all);
-  }
+  Future<void> _persist() => _writeCard();
   void _message(String value){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value)));}
   List<Map<String,dynamic>> get _pending => _items.where((e)=>e['read']!=true && _monthKey(DateTime.parse(e['date'] as String))==_month).toList()..sort((a,b)=>DateTime.parse(b['date'] as String).compareTo(DateTime.parse(a['date'] as String)));
   List<Map<String,dynamic>> get _history => _items.where((e)=>e['read']==true && _monthKey(DateTime.parse(e['date'] as String))==_month).toList()..sort((a,b)=>DateTime.parse(b['date'] as String).compareTo(DateTime.parse(a['date'] as String)));
@@ -74,7 +73,7 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
     final result=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,builder:(_)=>_TransferForm(card:widget.card,old:old));
     if(result==null||!mounted)return;
     final previous=old==null?null:Map<String,dynamic>.from(old);
-    setState((){if(old==null){result['id']='${widget.card.id}_${DateTime.now().microsecondsSinceEpoch}';result['cardId']=widget.card.id;result['cardName']=widget.card.bank;result['currency']=widget.card.currency;result['saved']=false;result['read']=false;_items.add(result);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]={...result,'id':old['id'],'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':old['saved']==true,'read':old['read']==true};}});
+    setState((){if(old==null){result['id']='${widget.card.id}_${DateTime.now().microsecondsSinceEpoch}';result['cardId']=widget.card.id;result['cardName']=widget.card.bank;result['currency']=widget.card.currency;result['saved']=true;result['read']=false;_items.add(result);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]={...result,'id':old['id'],'cardId':widget.card.id,'cardName':widget.card.bank,'currency':widget.card.currency,'saved':old['saved']==true,'read':old['read']==true};}});
     try{await _persist();_message(old==null?'Transferencia registrada y guardada localmente.':'Transferencia actualizada y guardada.');}
     catch(_){setState((){if(old==null){_items.removeWhere((e)=>e['id']==result['id']);}else{final i=_items.indexWhere((e)=>e['id']==old['id']);if(i>=0)_items[i]=previous!;}});_message('ERROR: no se pudo guardar. Comprueba el espacio y los permisos del teléfono.');}
   }
@@ -120,8 +119,7 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
         const SizedBox(height:10),Wrap(spacing:8,runSpacing:4,alignment:WrapAlignment.end,children:[
           TextButton.icon(onPressed:()=>_edit(item),icon:const Icon(Icons.edit_outlined,size:17),label:const Text('Editar')),
           TextButton.icon(onPressed:()=>_delete(item),icon:const Icon(Icons.delete_outline,size:17),label:const Text('Borrar')),
-          if(!isHistory&&!saved)FilledButton.tonalIcon(onPressed:()=>_changeStatus(item,read:false),icon:const Icon(Icons.save_outlined),label:const Text('Guardar')),
-          if(!isHistory&&saved)FilledButton.icon(onPressed:()=>_changeStatus(item,read:true),icon:const Icon(Icons.mark_email_read_outlined),label:const Text('Marcar como leída')),
+          if(!isHistory)FilledButton.icon(onPressed:()=>_changeStatus(item,read:true),icon:const Icon(Icons.mark_email_read_outlined),label:const Text('Marcar como leída')),
           if(isHistory)Chip(avatar:const Icon(Icons.done_all_rounded,size:16),label:const Text('Leída'))
         ])
       ])));
@@ -169,19 +167,28 @@ class _AllTransfersPageState extends State<AllTransfersPage>{
   static String _monthLabel(String key){final p=key.split('-');final d=DateTime(int.parse(p[0]),int.parse(p[1]));const n=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];return '${n[d.month-1]} ${d.year}';}
   @override void initState(){super.initState();_load();}
   Future<void> _load()async{try{
-    final raw=await _storage.read(key:allTransfersStorageKey);
-    if(raw!=null)_items=(jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)).toList();
+    // El resumen consulta la fuente de cada tarjeta en el momento de abrirlo.
+    final globalRaw=await _storage.read(key:allTransfersStorageKey);
+    final global=globalRaw==null?<Map<String,dynamic>>[]:(jsonDecode(globalRaw) as List).map((e)=>Map<String,dynamic>.from(e)).toList();
     for(final card in widget.cards){
-      if(_items.any((e)=>e['cardId']==card.id))continue;
-      final legacy=await _storage.read(key:'guardatos_transfers_${card.id}_v1');
-      if(legacy==null)continue;
-      final migrated=(jsonDecode(legacy) as List).map((e)=>Map<String,dynamic>.from(e)).map((e)=>{...e,'cardId':card.id,'cardName':card.bank,'currency':card.currency});
-      _items.addAll(migrated);
+      final key='guard datos_transfers_${card.id}_v2'.replaceAll(' ','');
+      var raw=await _storage.read(key:key);
+      if(raw==null){
+        var migrated=global.where((e)=>e['cardId']==card.id).toList();
+        if(migrated.isEmpty){
+          final legacy=await _storage.read(key:'guard datos_transfers_${card.id}_v1'.replaceAll(' ',''));
+          if(legacy!=null)migrated=(jsonDecode(legacy) as List).map((e)=>Map<String,dynamic>.from(e)).map((e)=>{...e,'cardId':card.id,'cardName':card.bank,'currency':card.currency,'saved':true}).toList();
+        }
+        if(migrated.isNotEmpty){
+          final encoded=jsonEncode(migrated);
+          await _storage.write(key:key,value:encoded);
+          if(await _storage.read(key:key)!=encoded)throw StateError('No se pudo verificar una tarjeta');
+          _items.addAll(migrated);
+          continue;
+        }
+      }
+      if(raw!=null)_items.addAll((jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e)));
     }
-    final encoded=jsonEncode(_items);
-    await _storage.write(key:allTransfersStorageKey,value:encoded);
-    final check=await _storage.read(key:allTransfersStorageKey);
-    if(check!=encoded)throw StateError('No se pudo verificar el registro general');
   }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('No se pudo actualizar el registro general.')));}if(mounted)setState(()=>_loading=false);}
   List<Map<String,dynamic>> get _monthItems=>_items.where((e){try{return _monthKey(DateTime.parse(e['date']))==_month;}catch(_){return false;}}).toList();
   List<Map<String,dynamic>> get _read=>_monthItems.where((e)=>e['read']==true).toList();
