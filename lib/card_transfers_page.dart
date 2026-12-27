@@ -111,7 +111,7 @@ class _CardTransfersPageState extends State<CardTransfersPage> with SingleTicker
     final scheme=Theme.of(context).colorScheme;
     if(list.isEmpty)return Center(child:Padding(padding:const EdgeInsets.all(30),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(isHistory?Icons.inbox_rounded:Icons.mark_email_unread_outlined,size:44,color:scheme.onSurfaceVariant),const SizedBox(height:10),Text(isHistory?'Todavía no hay transferencias leídas en este mes.':'No hay transferencias pendientes en este mes.',textAlign:TextAlign.center,style:TextStyle(color:scheme.onSurfaceVariant))])));
     return ListView.builder(padding:const EdgeInsets.fromLTRB(14,12,14,90),itemCount:list.length,itemBuilder:(context,index){
-      final item=list[index];final date=DateTime.parse(item['date'] as String);final saved=item['saved']==true;
+      final item=list[index];final date=DateTime.parse(item['date'] as String);
       return Card(color:scheme.surfaceContainerHighest,elevation:0,margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[CircleAvatar(backgroundColor:scheme.primaryContainer,child:Icon(Icons.person_rounded,color:scheme.onPrimaryContainer)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(item['sender']??'Sin remitente',style:TextStyle(color:scheme.onSurface,fontWeight:FontWeight.w900,fontSize:15)),Text('${date.day.toString().padLeft(2,'0')}/${date.month.toString().padLeft(2,'0')}/${date.year}',style:TextStyle(color:scheme.onSurfaceVariant,fontSize:11))])),Text(_money(item['amount']),style:TextStyle(color:scheme.primary,fontSize:17,fontWeight:FontWeight.w900))]),
         if((item['reference']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Text('Referencia: ${item['reference']}',style:TextStyle(color:scheme.onSurfaceVariant,fontSize:12))),
@@ -148,7 +148,7 @@ class _TransferFormState extends State<_TransferForm>{
         const SizedBox(height:8),TextFormField(controller:_reference,decoration:dec('Referencia / número de operación (opcional)',Icons.tag)),
         const SizedBox(height:12),TextFormField(controller:_note,maxLines:3,decoration:dec('Nota (opcional)',Icons.notes))
       ])),
-      SizedBox(width:double.infinity,height:50,child:FilledButton.icon(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,{'sender':_sender.text.trim(),'amount':double.parse(_amount.text.replaceAll(',','.')).toStringAsFixed(2),'date':DateTime(_date.year,_date.month,_date.day).toIso8601String(),'reference':_reference.text.trim(),'note':_note.text.trim()});},icon:const Icon(Icons.save),label:const Text('Guardar datos')))
+      SizedBox(width:double.infinity,height:50,child:FilledButton.icon(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,{'sender':_sender.text.trim(),'amount':double.parse(_amount.text.replaceAll(',','.')).toStringAsFixed(2),'date':DateTime(_date.year,_date.month,_date.day).toIso8601String(),'reference':_reference.text.trim(),'note':_note.text.trim()});},icon:const Icon(Icons.save),label:const Text('Guardar transferencia')))
     ])));
   }
 }
@@ -171,12 +171,12 @@ class _AllTransfersPageState extends State<AllTransfersPage>{
     final globalRaw=await _storage.read(key:allTransfersStorageKey);
     final global=globalRaw==null?<Map<String,dynamic>>[]:(jsonDecode(globalRaw) as List).map((e)=>Map<String,dynamic>.from(e)).toList();
     for(final card in widget.cards){
-      final key='guard datos_transfers_${card.id}_v2'.replaceAll(' ','');
+      final key='guardatos_transfers_${card.id}_v2';
       var raw=await _storage.read(key:key);
       if(raw==null){
         var migrated=global.where((e)=>e['cardId']==card.id).toList();
         if(migrated.isEmpty){
-          final legacy=await _storage.read(key:'guard datos_transfers_${card.id}_v1'.replaceAll(' ',''));
+          final legacy=await _storage.read(key:'guardatos_transfers_${card.id}_v1');
           if(legacy!=null)migrated=(jsonDecode(legacy) as List).map((e)=>Map<String,dynamic>.from(e)).map((e)=>{...e,'cardId':card.id,'cardName':card.bank,'currency':card.currency,'saved':true}).toList();
         }
         if(migrated.isNotEmpty){
