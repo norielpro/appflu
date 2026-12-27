@@ -204,9 +204,11 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     final password = await _askBackupPassword(title: 'Abrir respaldo');
     if (password == null) return;
     try {
-      await GuarDatosBackup.importBackup(password);
-      await _load();
-      _message('Respaldo cargado correctamente.');
+      final restored = await GuarDatosBackup.importBackup(password);
+      if (restored) {
+        await _load();
+        _message('Respaldo cargado correctamente.');
+      }
     } catch (error) {
       _message(error.toString().replaceFirst('Exception: ', ''));
     }
