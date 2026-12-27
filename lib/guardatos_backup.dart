@@ -50,13 +50,13 @@ class GuarDatosBackup {
     await Share.shareXFiles([XFile(file.path)], text: 'Respaldo cifrado de GuarDatos');
   }
 
-  static Future<void> importBackup(String password) async {
+  static Future<bool> importBackup(String password) async {
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['guardatos'],
       withData: true,
     );
-    if (picked == null || picked.files.isEmpty) return;
+    if (picked == null || picked.files.isEmpty) return false;
     final bytes = picked.files.single.bytes;
     if (bytes == null) throw Exception('No se pudo leer el archivo seleccionado.');
     final outer = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
@@ -104,6 +104,7 @@ class GuarDatosBackup {
       }
       rethrow;
     }
+    return true;
   }
 
   static List<int> _randomBytes(int length) {
