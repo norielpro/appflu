@@ -90,14 +90,32 @@ class _WalletHomePageState extends State<WalletHomePage> {
         ])));
   }
   @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
-    Padding(padding:const EdgeInsets.fromLTRB(20,15,18,8),child:Row(children:[
-      Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF19B7A5),Color(0xFF087F88)]),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.shield,color:Colors.white)),
-      const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('GuarDatos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface)),Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant))])),
-      IconButton(tooltip:'Todas las transferencias',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AllTransfersPage(cards:List<BankCardData>.unmodifiable(cards)))),icon:const Icon(Icons.receipt_long_rounded)),
-      IconButton(tooltip:'Ayuda',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const HelpPage())),icon:const Icon(Icons.help_outline_rounded)),
-      IconButton(tooltip:'Cambiar tema',onPressed:_toggleTheme,icon:ValueListenableBuilder<ThemeMode>(valueListenable:AppThemeController.mode,builder:(_,mode,__)=>Icon(mode==ThemeMode.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded))),
-      IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())),icon:const Icon(Icons.settings_rounded))
+    Padding(padding:const EdgeInsets.fromLTRB(22,16,18,12),child:Row(children:[
+      Container(width:46,height:46,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF19B7A5),Color(0xFF087F88)]),borderRadius:BorderRadius.circular(15)),child:const Icon(Icons.shield_rounded,color:Colors.white,size:25)),
+      const SizedBox(width:13),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('GuarDatos',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface,letterSpacing:-.5)),
+        const SizedBox(height:2),
+        Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant))
+      ])),
+      PopupMenuButton<int>(
+        tooltip:'Más opciones',
+        onSelected:(value){
+          switch(value){
+            case 0: Navigator.push(context,MaterialPageRoute(builder:(_)=>AllTransfersPage(cards:List<BankCardData>.unmodifiable(cards)))); break;
+            case 1: Navigator.push(context,MaterialPageRoute(builder:(_)=>const HelpPage())); break;
+            case 2: _toggleTheme(); break;
+            case 3: Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())); break;
+          }
+        },
+        itemBuilder:(context)=>[
+          const PopupMenuItem(value:0,child:Row(children:[Icon(Icons.receipt_long_rounded),SizedBox(width:12),Text('Todas las transferencias')])),
+          const PopupMenuItem(value:1,child:Row(children:[Icon(Icons.help_outline_rounded),SizedBox(width:12),Text('Ayuda')])),
+          PopupMenuItem(value:2,child:Row(children:[Icon(AppThemeController.mode.value==ThemeMode.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded),const SizedBox(width:12),Text(AppThemeController.mode.value==ThemeMode.dark?'Modo claro':'Modo oscuro')])),
+          const PopupMenuItem(value:3,child:Row(children:[Icon(Icons.settings_rounded),SizedBox(width:12),Text('Seguridad y ajustes')]))
+        ],
+        child:Container(width:46,height:46,decoration:BoxDecoration(color:Theme.of(context).colorScheme.secondaryContainer,shape:BoxShape.circle),child:Icon(Icons.add_rounded,size:29,color:Theme.of(context).colorScheme.onSecondaryContainer))
+      )
     ])),
     Padding(padding:const EdgeInsets.fromLTRB(22,8,22,10),child:Row(children:[
       Expanded(child:Text(titles[page],style:TextStyle(fontSize:27,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface))),
