@@ -21,12 +21,37 @@ class _WalletHomePageState extends State<WalletHomePage> {
   final pager = PageController();
   int page = 0;
   bool loading = true;
+  String _userName = '';
   final cards = <BankCardData>[];
   final docs = <String,List<Map<String,dynamic>>>{'identity':[],'health':[],'driving':[]};
   final keys = {'identity':'guardatos_identity_collection_v2','health':'guardatos_health_collection_v2','driving':'guardatos_driving_collection_v2'};
   final types = ['identity','health','driving'];
   final titles = ['Tarjetas','Identidad','Salud','Conducción'];
-  @override void initState(){super.initState();_loadTheme();load();}
+  @override void initState(){super.initState();_loadTheme();_loadProfile();load();}
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    final period = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+    return _userName.isEmpty ? '$period' : '$period, $_userName';
+  }
+  String get _greetingWish {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return '¡Que tengas un excelente día!';
+    if (hour < 19) return '¡Que tengas una excelente tarde!';
+    return '¡Que tengas una noche tranquila!';
+  }
+  Future<void> _loadProfile() async {
+    try {
+      final raw = await storage.read(key: 'guardatos_user_profile');
+      final profile = raw == null ? <String, dynamic>{} : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      if (mounted) setState(() => _userName = (profile['name'] ?? '').toString().trim().split(' ').first);
+    } catch (_) {
+      if (mounted) setState(() => _userName = '');
+    }
+  }
+  Future<void> _openSettings() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const SecuritySettingsPage()));
+    await _loadProfile();
+  }
   Future<void> _loadTheme() async { final v=await storage.read(key:'guardatos_theme_mode'); AppThemeController.setDark(v=='dark'); }
   Future<void> _toggleTheme() async { final dark=AppThemeController.mode.value!=ThemeMode.dark; AppThemeController.setDark(dark); await storage.write(key:'guardatos_theme_mode',value:dark?'dark':'light'); if(mounted)msg(dark?'Modo oscuro activado':'Modo claro activado'); }
   @override void dispose(){pager.dispose();super.dispose();}
@@ -96,7 +121,9 @@ class _WalletHomePageState extends State<WalletHomePage> {
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('GuarDatos',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.onSurface,letterSpacing:-.5)),
         const SizedBox(height:2),
-        Text('Tu cartera digital privada',style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant))
+        Text(_greeting,style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Theme.of(context).colorScheme.primary)),
+        const SizedBox(height:2),
+        Text(_greetingWish,style:TextStyle(fontSize:10,color:Theme.of(context).colorScheme.onSurfaceVariant))
       ])),
       PopupMenuButton<int>(
         tooltip:'Más opciones',
@@ -105,7 +132,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
             case 0: Navigator.push(context,MaterialPageRoute(builder:(_)=>AllTransfersPage(cards:List<BankCardData>.unmodifiable(cards)))); break;
             case 1: Navigator.push(context,MaterialPageRoute(builder:(_)=>const HelpPage())); break;
             case 2: _toggleTheme(); break;
-            case 3: Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecuritySettingsPage())); break;
+            case 3: _openSettings(); break;
           }
         },
         itemBuilder:(context)=>[
